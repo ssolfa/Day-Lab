@@ -1,0 +1,35 @@
+name: day_lab
+description: "DayLab - A/B 테스트로 나에게 맞는 루틴을 찾는 앱"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  drift: ^2.22.1
+  path_provider: ^2.1.5
+  path: ^1.9.1
+  sqlite3_flutter_libs: ^0.5.28
+  fl_chart: ^0.70.2
+  provider: ^6.1.2
+  shared_preferences: ^2.5.3
+  flutter_local_notifications: ^21.0.0
+  share_plus: ^10.1.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.22.1
+  build_runner: ^2.4.14
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/icons/
