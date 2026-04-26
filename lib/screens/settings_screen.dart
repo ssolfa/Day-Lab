@@ -1,11 +1,62 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../database/database.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  TimeOfDay _notifTime = const TimeOfDay(hour: 21, minute: 0);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotifTime();
+  }
+
+  Future<void> _loadNotifTime() async {
+    final time = await NotificationService.getSavedTime();
+    if (mounted) setState(() => _notifTime = time);
+  }
+
+  String _formatTime(TimeOfDay t) {
+    final hour = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
+    final period = t.period == DayPeriod.am ? '오전' : '오후';
+    return '$period $hour:${t.minute.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _notifTime,
+    );
+    if (picked == null) return;
+
+    final granted = await NotificationService.requestPermission();
+    if (!granted) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('알림 권한이 필요합니다')),
+        );
+      }
+      return;
+    }
+
+    await NotificationService.scheduleDailyReminder(hour: picked.hour, minute: picked.minute);
+    if (mounted) {
+      setState(() => _notifTime = picked);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('매일 ${_formatTime(picked)}에 알림을 보내드릴게요')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +67,6 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
         children: [
-          // 설정 카드
           Container(
             decoration: BoxDecoration(
               color: AppColors.surface,
@@ -43,16 +93,14 @@ class SettingsScreen extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '오후 9:00',
+                        _formatTime(_notifTime),
                         style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
                       ),
                       const SizedBox(width: 4),
                       Icon(Icons.chevron_right, color: AppColors.textTertiary, size: 20),
                     ],
                   ),
-                  onTap: () {
-                    // TODO: TimePicker
-                  },
+                  onTap: _pickTime,
                 ),
                 const Divider(height: 1, indent: 16, endIndent: 16),
                 // 데이터 초기화
@@ -124,6 +172,7 @@ class SettingsScreen extends StatelessWidget {
           TextButton(
             onPressed: () {
               db.deleteAllData();
+              NotificationService.cancelAll();
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('모든 데이터가 삭제되었습니다')),
