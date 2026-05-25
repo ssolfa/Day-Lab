@@ -47,5 +47,8 @@ app.*.map.json
 # Drift generated files are committed but can be regenerated
 # *.g.dart
 
+# Environment
+.env
+
 # Flutter plugins
 .flutter-plugins

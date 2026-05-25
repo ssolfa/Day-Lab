@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../database/database.dart';
@@ -15,7 +16,12 @@ class AiService {
 
   static Future<String?> getApiKey() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_prefKey);
+    final saved = prefs.getString(_prefKey);
+    if (saved != null && saved.isNotEmpty) return saved;
+    // .env fallback
+    final envKey = dotenv.env['GEMINI_API_KEY'];
+    if (envKey != null && envKey.isNotEmpty && !envKey.contains('여기에')) return envKey;
+    return null;
   }
 
   static Future<void> clearApiKey() async {
