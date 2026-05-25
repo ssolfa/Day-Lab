@@ -92,35 +92,46 @@ class _CheckInScreenState extends State<CheckInScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    ...tests.map((t) {
-                      return Container(
-                        width: double.infinity,
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${t.choiceA} vs ${t.choiceB}',
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                    SizedBox(
+                      height: 90,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: tests.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (context, i) {
+                          final t = tests[i];
+                          return Container(
+                            width: 170,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.border),
                             ),
-                            const SizedBox(height: 6),
-                            Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                _chip(t.choiceA, t.chosen == 'A'),
-                                const SizedBox(width: 8),
-                                _chip(t.choiceB, t.chosen == 'B'),
+                                Text(
+                                  '${t.choiceA} vs ${t.choiceB}',
+                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    _chip(t.choiceA, t.chosen == 'A'),
+                                    const SizedBox(width: 6),
+                                    _chip(t.choiceB, t.chosen == 'B'),
+                                  ],
+                                ),
                               ],
                             ),
-                          ],
-                        ),
-                      );
-                    }),
+                          );
+                        },
+                      ),
+                    ),
                     const SizedBox(height: 16),
                   ],
                 );
