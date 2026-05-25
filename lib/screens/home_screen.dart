@@ -15,11 +15,15 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final db = context.read<AppDatabase>();
-    final today = debugToday;
 
-    return Scaffold(
-      body: StreamBuilder<List<Test>>(
-        stream: db.watchTestsForDate(today),
+    return ValueListenableBuilder<int>(
+      valueListenable: dateChangeNotifier,
+      builder: (context, _, __) {
+        final today = debugToday;
+
+        return Scaffold(
+          body: StreamBuilder<List<Test>>(
+            stream: db.watchTestsForDate(today),
         builder: (context, snapshot) {
           final tests = snapshot.data ?? [];
 
@@ -92,14 +96,16 @@ class HomeScreen extends StatelessWidget {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const CreateTestScreen()),
-          );
-        },
-        child: const Icon(Icons.add),
-      ),
+          floatingActionButton: FloatingActionButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CreateTestScreen()),
+              );
+            },
+            child: const Icon(Icons.add),
+          ),
+        );
+      },
     );
   }
 

@@ -1,3 +1,8 @@
+import 'package:flutter/foundation.dart';
+
+/// 날짜 변경 알림용 notifier (UI 리빌드 트리거)
+final dateChangeNotifier = ValueNotifier<int>(0);
+
 /// 디버그용 날짜 오버라이드
 DateTime? _debugDateOverride;
 
@@ -14,11 +19,13 @@ DateTime get debugToday {
 void debugAdvanceDay() {
   final current = _debugDateOverride ?? DateTime.now();
   _debugDateOverride = current.add(const Duration(days: 1));
+  dateChangeNotifier.value++;
 }
 
 /// 디버그: 실제 날짜로 리셋
 void debugResetDate() {
   _debugDateOverride = null;
+  dateChangeNotifier.value++;
 }
 
 /// 디버그: 현재 오버라이드 날짜 (표시용)
