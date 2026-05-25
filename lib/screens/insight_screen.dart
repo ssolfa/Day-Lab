@@ -109,6 +109,15 @@ class _InsightScreenState extends State<InsightScreen> {
   String? _aiResult;
   bool _aiLoading = false;
   bool _aiRequested = false;
+  AiPersona _selectedPersona = AiPersona.normal;
+
+  @override
+  void initState() {
+    super.initState();
+    AiService.getPersona().then((p) {
+      if (mounted) setState(() => _selectedPersona = p);
+    });
+  }
 
   Future<void> _requestAi() async {
     if (widget.allTests == null || widget.allMoods == null) return;
@@ -116,9 +125,11 @@ class _InsightScreenState extends State<InsightScreen> {
       _aiLoading = true;
       _aiRequested = true;
     });
+    await AiService.savePersona(_selectedPersona);
     final result = await AiService.analyzeData(
       tests: widget.allTests!,
       moods: widget.allMoods!,
+      persona: _selectedPersona,
     );
     if (mounted) {
       setState(() {
@@ -179,6 +190,50 @@ class _InsightScreenState extends State<InsightScreen> {
             ],
           ),
           const SizedBox(height: 12),
+          // 페르소나 선택 칩
+          if (!_aiLoading && _aiResult == null)
+            SizedBox(
+              height: 36,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: AiPersona.values.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (context, i) {
+                  final p = AiPersona.values[i];
+                  final info = personas[p]!;
+                  final selected = _selectedPersona == p;
+                  return GestureDetector(
+                    onTap: () => setState(() => _selectedPersona = p),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: selected ? AppColors.accent : Colors.transparent,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: selected ? AppColors.accent : AppColors.accent.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(info.emoji, style: const TextStyle(fontSize: 14)),
+                          const SizedBox(width: 4),
+                          Text(
+                            info.name,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: selected ? AppColors.textPrimary : AppColors.accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          if (!_aiLoading && _aiResult == null) const SizedBox(height: 12),
           if (_aiLoading)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -201,13 +256,41 @@ class _InsightScreenState extends State<InsightScreen> {
               ),
             )
           else if (_aiResult != null)
-            Text(
-              _aiResult!,
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.9),
-                fontSize: 13,
-                height: 1.6,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 현재 페르소나 표시
+                Text(
+                  '${personas[_selectedPersona]!.emoji} ${personas[_selectedPersona]!.name}',
+                  style: TextStyle(color: AppColors.accent, fontSize: 11, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _aiResult!,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    fontSize: 13,
+                    height: 1.6,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                GestureDetector(
+                  onTap: () => setState(() {
+                    _aiResult = null;
+                    _aiRequested = false;
+                  }),
+                  child: Text(
+                    '다른 톤으로 다시 분석하기',
+                    style: TextStyle(
+                      color: AppColors.accent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      decoration: TextDecoration.underline,
+                      decorationColor: AppColors.accent,
+                    ),
+                  ),
+                ),
+              ],
             )
           else
             GestureDetector(
