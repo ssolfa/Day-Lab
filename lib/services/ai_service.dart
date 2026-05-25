@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,10 +38,18 @@ class AiService {
     required List<DailyMood> moods,
   }) async {
     final apiKey = await getApiKey();
-    if (apiKey == null || apiKey.isEmpty) return null;
-    if (moods.length < 3) return null;
+    debugPrint('[AI] apiKey: ${apiKey != null ? "${apiKey.substring(0, 8)}..." : "null"}');
+    if (apiKey == null || apiKey.isEmpty) {
+      debugPrint('[AI] API 키 없음');
+      return null;
+    }
+    if (moods.length < 3) {
+      debugPrint('[AI] 무드 데이터 부족: ${moods.length}개');
+      return null;
+    }
 
     final summary = _buildDataSummary(tests, moods);
+    debugPrint('[AI] 요청 시작 (테스트 ${tests.length}개, 무드 ${moods.length}개)');
 
     try {
       final url = Uri.parse(
@@ -79,6 +88,8 @@ $summary
         }),
       );
 
+      debugPrint('[AI] 응답 상태: ${response.statusCode}');
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final candidates = data['candidates'] as List?;
@@ -88,10 +99,17 @@ $summary
             return parts[0]['text'] as String;
           }
         }
+        return null;
+      } else if (response.statusCode == 429) {
+        return '요청이 너무 많아요. 잠시 후 다시 시도해주세요.';
+      } else {
+        final body = response.body;
+        debugPrint('[AI] 에러: $body');
+        return 'API 오류 (${response.statusCode}). 잠시 후 다시 시도해주세요.';
       }
-      return null;
     } catch (e) {
-      return null;
+      debugPrint('[AI] 예외: $e');
+      return '네트워크 오류가 발생했어요. 인터넷 연결을 확인해주세요.';
     }
   }
 
