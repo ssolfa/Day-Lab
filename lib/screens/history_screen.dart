@@ -46,25 +46,17 @@ class HistoryScreen extends StatelessWidget {
               return ListView.builder(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
                 // header + (insight banner?) + moods
-                itemCount: moods.length + 1 + (hasInsights ? 1 : 0),
+                // header + banner + moods
+                itemCount: moods.length + 2, // header + banner/placeholder + moods
                 itemBuilder: (context, index) {
                   // 헤더
                   if (index == 0) {
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 24),
+                      padding: const EdgeInsets.only(bottom: 16),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              color: AppColors.accentSurface,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.history, color: Colors.white, size: 28),
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(UxText.historyTitle, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                          const Text(UxText.historyTitle, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 4),
                           Text(
                             '${moods.length}${UxText.historyDayCount}',
@@ -75,20 +67,46 @@ class HistoryScreen extends StatelessWidget {
                     );
                   }
 
-                  // 인사이트 배너
-                  if (hasInsights && index == 1) {
+                  // 인사이트 배너 or 안내
+                  if (index == 1) {
+                    if (hasInsights) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 20),
+                        child: _InsightBanner(
+                          insights: insights,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => InsightScreen(insights: insights, allTests: allTests, allMoods: moods)),
+                          ),
+                        ),
+                      );
+                    }
+                    // 인사이트 아직 없을 때 안내
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 20),
-                      child: _InsightBanner(
-                        insights: insights,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => InsightScreen(insights: insights, allTests: allTests, allMoods: moods)),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.auto_awesome, size: 18, color: AppColors.textSecondary),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                '같은 실험을 며칠 더 하면 AI 인사이트가 생겨요',
+                                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );
                   }
 
-                  final moodIndex = index - 1 - (hasInsights ? 1 : 0);
+                  final moodIndex = index - 2;
                   final mood = moods[moodIndex];
                   final moodDate = DateTime(mood.date.year, mood.date.month, mood.date.day);
                   final dayTests = allTests.where((t) {
@@ -100,6 +118,7 @@ class HistoryScreen extends StatelessWidget {
                     mood: mood,
                     tests: dayTests,
                     isLast: moodIndex == moods.length - 1,
+                    showHint: moodIndex == 0, // 첫 번째 카드에만 힌트
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => ResultScreen(mood: mood, tests: dayTests)),
                     ),
@@ -181,12 +200,14 @@ class _DayHistoryItem extends StatelessWidget {
   final DailyMood mood;
   final List<Test> tests;
   final bool isLast;
+  final bool showHint;
   final VoidCallback? onTap;
 
   const _DayHistoryItem({
     required this.mood,
     required this.tests,
     required this.isLast,
+    this.showHint = false,
     this.onTap,
   });
 
@@ -238,19 +259,33 @@ class _DayHistoryItem extends StatelessWidget {
                           formatKoreanDate(mood.date),
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: avg >= 3.5 ? AppColors.accent : AppColors.inactiveBadge,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          '${avg.toStringAsFixed(1)}점',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: avg >= 3.5 ? AppColors.accent : AppColors.inactiveBadge,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              '${avg.toStringAsFixed(1)}점',
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(Icons.chevron_right, size: 16, color: AppColors.textTertiary),
+                        ],
                       ),
                     ],
                   ),
+                  if (showHint) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '탭해서 상세 보기',
+                      style: TextStyle(fontSize: 11, color: AppColors.textTertiary),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Row(
                     children: [
