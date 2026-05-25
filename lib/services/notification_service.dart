@@ -64,13 +64,13 @@ class NotificationService {
     }
 
     await _plugin.zonedSchedule(
-      _notificationId,
-      'DayLab 체크인 시간!',
-      '오늘의 실험 기록을 남겨보세요',
-      scheduled,
-      details,
+      id: _notificationId,
+      title: 'DayLab 체크인 시간!',
+      body: '오늘의 실험 기록을 남겨보세요',
+      scheduledDate: scheduled,
+      notificationDetails: details,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time, // 매일 같은 시간 반복
+      matchDateTimeComponents: DateTimeComponents.time,
     );
   }
 
