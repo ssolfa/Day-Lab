@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:provider/provider.dart';
 import '../database/database.dart';
+import '../core/ux_writing.dart';
 import '../theme/colors.dart';
 import '../utils/date_utils.dart';
 
@@ -18,7 +19,7 @@ class CreateTestScreen extends StatefulWidget {
 class _CreateTestScreenState extends State<CreateTestScreen> {
   late final TextEditingController _choiceACtrl;
   late final TextEditingController _choiceBCtrl;
-  String? _chosen; // 'A' or 'B' — 아직 안 고르면 null
+  String? _chosen;
 
   @override
   void initState() {
@@ -59,25 +60,24 @@ class _CreateTestScreenState extends State<CreateTestScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('새 테스트', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(UxText.createTitle, style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
           children: [
-            // 선택지 A / B
             Row(
               children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _label('A'),
+                      _label(UxText.createLabelA),
                       const SizedBox(height: 6),
                       TextField(
                         controller: _choiceACtrl,
-                        decoration: const InputDecoration(hintText: '커피'),
+                        decoration: const InputDecoration(hintText: UxText.createHintA),
                         onChanged: (_) => setState(() {}),
                       ),
                     ],
@@ -94,11 +94,11 @@ class _CreateTestScreenState extends State<CreateTestScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _label('B'),
+                      _label(UxText.createLabelB),
                       const SizedBox(height: 6),
                       TextField(
                         controller: _choiceBCtrl,
-                        decoration: const InputDecoration(hintText: '밀크티'),
+                        decoration: const InputDecoration(hintText: UxText.createHintB),
                         onChanged: (_) => setState(() {}),
                       ),
                     ],
@@ -108,10 +108,9 @@ class _CreateTestScreenState extends State<CreateTestScreen> {
             ),
             const SizedBox(height: 32),
 
-            // 오늘 뭘 골랐어?
             if (_hasChoices) ...[
               const Text(
-                '오늘 뭘 골랐어?',
+                UxText.createChooseTitle,
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
@@ -125,14 +124,13 @@ class _CreateTestScreenState extends State<CreateTestScreen> {
               const SizedBox(height: 40),
             ],
 
-            // CTA
             SizedBox(
               width: double.infinity,
               height: 52,
               child: ElevatedButton(
                 onPressed: _isValid ? _submit : null,
                 child: const Text(
-                  '완료',
+                  UxText.createDone,
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
               ),

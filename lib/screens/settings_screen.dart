@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../database/database.dart';
+import '../core/ux_writing.dart';
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
@@ -35,17 +36,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _notifTime,
-    );
+    final picked = await showTimePicker(context: context, initialTime: _notifTime);
     if (picked == null) return;
 
     final granted = await NotificationService.requestPermission();
     if (!granted) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('알림 권한이 필요합니다')),
+          const SnackBar(content: Text(UxText.settingsNotifDenied)),
         );
       }
       return;
@@ -55,7 +53,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) {
       setState(() => _notifTime = picked);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('매일 ${_formatTime(picked)}에 알림을 보내드릴게요')),
+        SnackBar(content: Text(UxText.settingsNotifSet(_formatTime(picked)))),
       );
     }
   }
@@ -79,27 +77,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               child: Column(
                 children: [
-                  // 다크모드
                   _tile(
                     icon: Icons.dark_mode,
-                    title: '다크모드',
+                    title: UxText.settingsDarkMode,
                     trailing: Switch(
                       value: themeNotifier.isDark,
                       onChanged: (_) => themeNotifier.toggle(),
                     ),
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
-                  // 알림 시간
                   _tile(
                     icon: Icons.notifications_outlined,
-                    title: '알림 시간',
+                    title: UxText.settingsNotifTime,
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          _formatTime(_notifTime),
-                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                        ),
+                        Text(_formatTime(_notifTime), style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                         const SizedBox(width: 4),
                         Icon(Icons.chevron_right, color: AppColors.textTertiary, size: 20),
                       ],
@@ -107,10 +100,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: _pickTime,
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
-                  // 데이터 초기화
                   _tile(
                     icon: Icons.delete_forever,
-                    title: '데이터 초기화',
+                    title: UxText.settingsReset,
                     titleColor: AppColors.danger,
                     trailing: Icon(Icons.warning_amber, color: AppColors.danger, size: 20),
                     onTap: () => _showResetDialog(context, db),
@@ -119,7 +111,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
 
-            // 디버그 섹션 (debug 모드에서만)
             if (kDebugMode) ...[
               const SizedBox(height: 20),
               Container(
@@ -137,25 +128,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Icon(Icons.bug_report, size: 16, color: AppColors.danger),
                           const SizedBox(width: 6),
                           Text(
-                            'DEBUG',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1,
-                              color: AppColors.danger,
-                            ),
+                            UxText.debugSection,
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: AppColors.danger),
                           ),
                           const Spacer(),
-                          Text(
-                            debugDateLabel,
-                            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                          ),
+                          Text(debugDateLabel, style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                         ],
                       ),
                     ),
                     _tile(
                       icon: Icons.skip_next,
-                      title: '다음 날로 이동',
+                      title: UxText.debugAdvanceDay,
                       trailing: const Icon(Icons.chevron_right, size: 20),
                       onTap: () {
                         debugAdvanceDay();
@@ -168,13 +151,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const Divider(height: 1, indent: 16, endIndent: 16),
                     _tile(
                       icon: Icons.restore,
-                      title: '날짜 리셋',
+                      title: UxText.debugResetDate,
                       trailing: const Icon(Icons.chevron_right, size: 20),
                       onTap: () {
                         debugResetDate();
                         setState(() {});
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('실제 시간으로 리셋')),
+                          const SnackBar(content: Text(UxText.debugResetDone)),
                         );
                       },
                     ),
@@ -184,8 +167,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
 
             const SizedBox(height: 40),
-
-            // 앱 정보
             Center(
               child: Column(
                 children: [
@@ -221,10 +202,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }) {
     return ListTile(
       leading: Icon(icon, color: titleColor),
-      title: Text(
-        title,
-        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: titleColor),
-      ),
+      title: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: titleColor)),
       trailing: trailing,
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
@@ -235,20 +213,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('데이터 초기화'),
-        content: const Text('모든 테스트 및 기록이 삭제됩니다. 되돌릴 수 없습니다.'),
+        title: const Text(UxText.settingsReset),
+        content: const Text(UxText.settingsResetConfirm),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(UxText.cancel)),
           TextButton(
             onPressed: () {
               db.deleteAllData();
               NotificationService.cancelAll();
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('모든 데이터가 삭제되었습니다')),
+                const SnackBar(content: Text(UxText.settingsResetDone)),
               );
             },
-            child: const Text('초기화', style: TextStyle(color: AppColors.danger)),
+            child: const Text(UxText.reset, style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),

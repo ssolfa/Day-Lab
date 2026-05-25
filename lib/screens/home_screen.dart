@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../database/database.dart';
+import '../core/ux_writing.dart';
 import '../theme/colors.dart';
 import '../utils/date_utils.dart';
 import '../widgets/ai_recommendation_card.dart';
@@ -32,7 +33,7 @@ class HomeScreen extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
                 children: [
-                  // AI 추천 배너 (무드 데이터 있을 때만)
+                  // AI 추천 배너
                   StreamBuilder<List<DailyMood>>(
                     stream: db.watchAllMoods(),
                     builder: (context, moodsSnap) {
@@ -51,30 +52,22 @@ class HomeScreen extends StatelessWidget {
                       Container(width: 3, height: 18, color: Theme.of(context).colorScheme.onSurface),
                       const SizedBox(width: 8),
                       const Text(
-                        '어떤 선택이 당신의 하루를 바꿀까요?',
+                        UxText.homeSectionHeader,
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
 
-                  // 가로 스크롤 테스트 카드
-                  SizedBox(
-                    height: 110,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: tests.length + 1, // +1 for 추가 카드
-                      separatorBuilder: (_, __) => const SizedBox(width: 10),
-                      itemBuilder: (context, i) {
-                        if (i == tests.length) return _buildAddCard(context);
-                        return TestCard(
-                          test: tests[i],
-                          onLongPress: () => _showDeleteDialog(context, db, tests[i]),
-                        );
-                      },
+                  // 테스트 카드 세로 리스트
+                  ...tests.map((test) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: TestCard(
+                      test: test,
+                      onLongPress: () => _showDeleteDialog(context, db, test),
                     ),
-                  ),
-                  const SizedBox(height: 28),
+                  )),
+                  const SizedBox(height: 20),
 
                   // 기록하기 버튼
                   SizedBox(
@@ -88,7 +81,7 @@ class HomeScreen extends StatelessWidget {
                               ),
                       icon: Icon(hasMood ? Icons.check_circle : Icons.edit_note),
                       label: Text(
-                        hasMood ? '오늘의 기록 완료!' : '오늘 하루 기록하기',
+                        hasMood ? UxText.homeRecordDone : UxText.homeRecordButton,
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                       ),
                     ),
@@ -115,45 +108,15 @@ class HomeScreen extends StatelessWidget {
     final avgMood = recent.map((m) => m.mood).reduce((a, b) => a + b) / recent.length;
     String reason;
     if (avgMood >= 4) {
-      reason = '최근 기분이 좋아요! 이 루틴을 유지해보세요';
+      reason = UxText.aiGood;
     } else if (avgMood >= 3) {
-      reason = '나쁘지 않아요. 새로운 선택을 시도해볼까요?';
+      reason = UxText.aiNeutral;
     } else {
-      reason = '컨디션이 좋지 않았어요. 오늘은 다르게 해볼까요?';
+      reason = UxText.aiBad;
     }
     return AiRecommendationCard(
       choiceLabel: '기분 ${avgMood.toStringAsFixed(1)}점',
       reason: reason,
-    );
-  }
-
-  Widget _buildAddCard(BuildContext context) {
-    return GestureDetector(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const CreateTestScreen()),
-      ),
-      child: Container(
-        width: 110,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.border, width: 1.5),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.add, size: 28, color: AppColors.textSecondary),
-            const SizedBox(height: 4),
-            Text(
-              '새 테스트',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -171,7 +134,7 @@ class HomeScreen extends StatelessWidget {
               Icon(Icons.science_outlined, size: 64, color: Colors.grey[300]),
               const SizedBox(height: 16),
               Text(
-                '테스트 하시겠어요?',
+                UxText.homeEmpty,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -180,7 +143,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                '탭해서 오늘의 첫 실험을 시작하세요',
+                UxText.homeEmptySub,
                 style: TextStyle(fontSize: 13, color: Colors.grey[400]),
               ),
             ],
@@ -194,16 +157,16 @@ class HomeScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('삭제'),
-        content: Text('"${test.choiceA} vs ${test.choiceB}" 테스트를 삭제할까요?'),
+        title: const Text(UxText.delete),
+        content: Text(UxText.deleteTestConfirm(test.choiceA, test.choiceB)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(UxText.cancel)),
           TextButton(
             onPressed: () {
               db.deleteTest(test.id);
               Navigator.pop(ctx);
             },
-            child: const Text('삭제', style: TextStyle(color: AppColors.danger)),
+            child: const Text(UxText.delete, style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),

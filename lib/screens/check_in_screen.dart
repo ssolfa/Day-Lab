@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:provider/provider.dart';
 import '../database/database.dart';
+import '../core/ux_writing.dart';
 import '../theme/colors.dart';
 import '../utils/date_utils.dart';
 import '../widgets/metric_slider.dart';
@@ -43,7 +44,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('오늘의 기록이 완료되었어요!'),
+          content: Text(UxText.checkInToast),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -57,24 +58,24 @@ class _CheckInScreenState extends State<CheckInScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('오늘의 기록', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(UxText.checkInTitle, style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
           children: [
-            // 오늘의 테스트 카드 (가로 스크롤)
+            // 오늘의 테스트 (이전 UI 스타일)
             StreamBuilder<List<Test>>(
               stream: db.watchTestsForDate(today),
               builder: (context, snap) {
                 final tests = snap.data ?? [];
                 if (tests.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.only(bottom: 20),
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
                     child: Text(
-                      '오늘 만든 테스트가 없어요',
-                      style: TextStyle(fontSize: 13, color: Colors.grey),
+                      UxText.checkInNoTests,
+                      style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
                     ),
                   );
                 }
@@ -82,7 +83,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '오늘의 선택',
+                      UxText.checkInTodayChoices,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -91,48 +92,36 @@ class _CheckInScreenState extends State<CheckInScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    SizedBox(
-                      height: 72,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: tests.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
-                        itemBuilder: (context, i) {
-                          final t = tests[i];
-                          final chosenLabel = t.chosen == 'A' ? t.choiceA : t.choiceB;
-                          return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.border),
+                    ...tests.map((t) {
+                      return Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${t.choiceA} vs ${t.choiceB}',
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            const SizedBox(height: 6),
+                            Row(
                               children: [
-                                Text(
-                                  '${t.choiceA} vs ${t.choiceB}',
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '→ $chosenLabel',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.accent == const Color(0xFFCCFF00)
-                                        ? AppColors.accentSurface
-                                        : AppColors.accent,
-                                  ),
-                                ),
+                                _chip(t.choiceA, t.chosen == 'A'),
+                                const SizedBox(width: 8),
+                                _chip(t.choiceB, t.chosen == 'B'),
                               ],
                             ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 24),
+                          ],
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 16),
                   ],
                 );
               },
@@ -140,7 +129,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
 
             // 무드 슬라이더
             const Text(
-              '오늘 하루 어땠어?',
+              UxText.checkInMoodTitle,
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 16),
@@ -174,12 +163,12 @@ class _CheckInScreenState extends State<CheckInScreen> {
             const SizedBox(height: 28),
 
             // 메모
-            const Text('NOTES', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+            Text(UxText.checkInNotes, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             TextField(
               controller: _memoCtrl,
               maxLines: 3,
-              decoration: const InputDecoration(hintText: '한 줄 메모 (선택)'),
+              decoration: const InputDecoration(hintText: UxText.checkInNotesHint),
             ),
             const SizedBox(height: 32),
 
@@ -191,12 +180,34 @@ class _CheckInScreenState extends State<CheckInScreen> {
                 onPressed: _submit,
                 icon: const Icon(Icons.check_circle_outline),
                 label: const Text(
-                  '기록 완료',
+                  UxText.checkInSubmit,
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(String label, bool selected) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.accent : Colors.transparent,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: selected ? AppColors.accent : AppColors.border,
+          width: selected ? 2 : 1,
+        ),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: selected ? AppColors.textPrimary : AppColors.textSecondary,
         ),
       ),
     );
