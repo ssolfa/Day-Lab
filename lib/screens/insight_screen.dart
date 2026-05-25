@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import '../core/ux_writing.dart';
 import '../database/database.dart';
 import '../theme/colors.dart';
+import 'create_test_screen.dart';
 
 class InsightItem {
   final String choiceA;
@@ -214,6 +215,27 @@ class _InsightCard extends StatelessWidget {
               const SizedBox(width: 16),
               _legend(AppColors.barB, item.choiceB),
             ],
+          ),
+          const SizedBox(height: 14),
+
+          // 재실험
+          SizedBox(
+            width: double.infinity,
+            height: 40,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => CreateTestScreen(
+                      prefillA: item.choiceA,
+                      prefillB: item.choiceB,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.refresh, size: 16),
+              label: const Text('오늘도 실험하기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            ),
           ),
         ],
       ),

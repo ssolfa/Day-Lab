@@ -5,6 +5,7 @@ import '../core/ux_writing.dart';
 import '../theme/colors.dart';
 import '../utils/date_utils.dart';
 import 'insight_screen.dart';
+import 'result_screen.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
@@ -99,6 +100,9 @@ class HistoryScreen extends StatelessWidget {
                     mood: mood,
                     tests: dayTests,
                     isLast: moodIndex == moods.length - 1,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => ResultScreen(mood: mood, tests: dayTests)),
+                    ),
                   );
                 },
               );
@@ -177,11 +181,13 @@ class _DayHistoryItem extends StatelessWidget {
   final DailyMood mood;
   final List<Test> tests;
   final bool isLast;
+  final VoidCallback? onTap;
 
   const _DayHistoryItem({
     required this.mood,
     required this.tests,
     required this.isLast,
+    this.onTap,
   });
 
   @override
@@ -212,22 +218,24 @@ class _DayHistoryItem extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        formatKoreanDate(mood.date),
+            child: GestureDetector(
+              onTap: onTap,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          formatKoreanDate(mood.date),
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                       ),
                       Container(
@@ -284,6 +292,7 @@ class _DayHistoryItem extends StatelessWidget {
                   ],
                 ],
               ),
+            ),
             ),
           ),
         ],

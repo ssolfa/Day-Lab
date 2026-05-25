@@ -1,3 +1,5 @@
+import 'dart:math';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -161,6 +163,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         );
                       },
                     ),
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    _tile(
+                      icon: Icons.dataset,
+                      title: '한 달 샘플 데이터 생성',
+                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      onTap: () => _generateSampleData(context, db),
+                    ),
                   ],
                 ),
               ),
@@ -231,5 +240,83 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _generateSampleData(BuildContext context, AppDatabase db) async {
+    await db.deleteAllData();
+    final rng = Random(42);
+    final today = DateTime.now();
+
+    // 테스트 주제 풀
+    const testPairs = [
+      ('커피', '밀크티'),
+      ('운동', '산책'),
+      ('독서', '유튜브'),
+      ('아침형', '저녁형'),
+      ('도시락', '외식'),
+    ];
+
+    for (int dayOffset = 30; dayOffset >= 0; dayOffset--) {
+      final date = DateTime(today.year, today.month, today.day).subtract(Duration(days: dayOffset));
+
+      // 매일 1~3개 테스트 랜덤 생성
+      final testCount = 1 + rng.nextInt(3);
+      final shuffled = List.of(testPairs)..shuffle(rng);
+
+      for (int t = 0; t < testCount && t < shuffled.length; t++) {
+        final pair = shuffled[t];
+        final chosen = rng.nextBool() ? 'A' : 'B';
+
+        // 커피 고른 날은 기분 높게, 밀크티는 수면 높게 (패턴 만들기)
+        await db.insertTest(TestsCompanion(
+          choiceA: Value(pair.$1),
+          choiceB: Value(pair.$2),
+          chosen: Value(chosen),
+          date: Value(date),
+          createdAt: Value(date.add(Duration(hours: 9 + rng.nextInt(3)))),
+        ));
+      }
+
+      // 무드 기록 (선택에 따라 살짝 편향)
+      final todayTests = shuffled.take(testCount).toList();
+      // 기본 무드 + 랜덤 변동
+      int mood = 3 + rng.nextInt(2); // 3~4
+      int productivity = 2 + rng.nextInt(3); // 2~4
+      int energy = 2 + rng.nextInt(3); // 2~4
+      int sleep = 3 + rng.nextInt(2); // 3~4
+
+      // 운동한 날은 에너지/생산성 높게
+      if (todayTests.any((p) => p.$1 == '운동')) {
+        energy = (energy + 1).clamp(1, 5);
+        productivity = (productivity + 1).clamp(1, 5);
+      }
+
+      // 독서한 날은 기분 높게
+      if (todayTests.any((p) => p.$1 == '독서')) {
+        mood = (mood + 1).clamp(1, 5);
+      }
+
+      // 주말(토일)은 수면 높게
+      if (date.weekday >= 6) {
+        sleep = (sleep + 1).clamp(1, 5);
+      }
+
+      final memos = [null, null, null, '오늘 좀 피곤했다', '기분 좋은 하루!', '비 왔다', '맛있는 거 먹음', null];
+
+      await db.insertMood(DailyMoodsCompanion(
+        date: Value(date),
+        mood: Value(mood.clamp(1, 5)),
+        productivity: Value(productivity.clamp(1, 5)),
+        energy: Value(energy.clamp(1, 5)),
+        sleep: Value(sleep.clamp(1, 5)),
+        memo: Value(memos[rng.nextInt(memos.length)]),
+      ));
+    }
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('31일치 샘플 데이터가 생성됐어요!')),
+      );
+    }
   }
 }

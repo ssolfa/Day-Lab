@@ -3,6 +3,7 @@ import 'package:share_plus/share_plus.dart' show Share;
 import '../database/database.dart';
 import '../theme/colors.dart';
 import '../utils/date_utils.dart';
+import 'create_test_screen.dart';
 
 class ResultScreen extends StatelessWidget {
   final DailyMood mood;
@@ -177,6 +178,27 @@ class ResultScreen extends StatelessWidget {
               label: const Text('공유', style: TextStyle(fontWeight: FontWeight.w800)),
             ),
           ),
+          if (tests.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => CreateTestScreen(
+                        prefillA: tests.first.choiceA,
+                        prefillB: tests.first.choiceB,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.refresh),
+                label: const Text('재실험', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ],
         ],
       ),
     );
