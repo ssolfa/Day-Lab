@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../database/database.dart';
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
+import '../utils/date_utils.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -64,80 +66,148 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final db = context.read<AppDatabase>();
 
     return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
-              children: [
-                // 다크모드
-                _tile(
-                  icon: Icons.dark_mode,
-                  title: '다크모드',
-                  trailing: Switch(
-                    value: themeNotifier.isDark,
-                    onChanged: (_) => themeNotifier.toggle(),
+      body: Center(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                children: [
+                  // 다크모드
+                  _tile(
+                    icon: Icons.dark_mode,
+                    title: '다크모드',
+                    trailing: Switch(
+                      value: themeNotifier.isDark,
+                      onChanged: (_) => themeNotifier.toggle(),
+                    ),
                   ),
-                ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                // 알림 시간
-                _tile(
-                  icon: Icons.notifications_outlined,
-                  title: '알림 시간',
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _formatTime(_notifTime),
-                        style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(Icons.chevron_right, color: AppColors.textTertiary, size: 20),
-                    ],
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  // 알림 시간
+                  _tile(
+                    icon: Icons.notifications_outlined,
+                    title: '알림 시간',
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _formatTime(_notifTime),
+                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(Icons.chevron_right, color: AppColors.textTertiary, size: 20),
+                      ],
+                    ),
+                    onTap: _pickTime,
                   ),
-                  onTap: _pickTime,
-                ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                // 데이터 초기화
-                _tile(
-                  icon: Icons.delete_forever,
-                  title: '데이터 초기화',
-                  titleColor: AppColors.danger,
-                  trailing: Icon(Icons.warning_amber, color: AppColors.danger, size: 20),
-                  onTap: () => _showResetDialog(context, db),
-                ),
-              ],
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  // 데이터 초기화
+                  _tile(
+                    icon: Icons.delete_forever,
+                    title: '데이터 초기화',
+                    titleColor: AppColors.danger,
+                    trailing: Icon(Icons.warning_amber, color: AppColors.danger, size: 20),
+                    onTap: () => _showResetDialog(context, db),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 40),
 
-          // 앱 정보
-          Center(
-            child: Column(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.textPrimary, width: 2),
-                  ),
-                  child: Icon(Icons.science, size: 28, color: AppColors.textPrimary),
+            // 디버그 섹션 (debug 모드에서만)
+            if (kDebugMode) ...[
+              const SizedBox(height: 20),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
                 ),
-                const SizedBox(height: 12),
-                const Text('DayLab', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 2),
-                Text('v1.0.0', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-              ],
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Row(
+                        children: [
+                          Icon(Icons.bug_report, size: 16, color: AppColors.danger),
+                          const SizedBox(width: 6),
+                          Text(
+                            'DEBUG',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1,
+                              color: AppColors.danger,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            debugDateLabel,
+                            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _tile(
+                      icon: Icons.skip_next,
+                      title: '다음 날로 이동',
+                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      onTap: () {
+                        debugAdvanceDay();
+                        setState(() {});
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('날짜 이동: $debugDateLabel')),
+                        );
+                      },
+                    ),
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    _tile(
+                      icon: Icons.restore,
+                      title: '날짜 리셋',
+                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      onTap: () {
+                        debugResetDate();
+                        setState(() {});
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('실제 시간으로 리셋')),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            const SizedBox(height: 40),
+
+            // 앱 정보
+            Center(
+              child: Column(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: AppColors.accent,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.textPrimary, width: 2),
+                    ),
+                    child: Icon(Icons.science, size: 28, color: AppColors.textPrimary),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('DayLab', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text('v1.0.0', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

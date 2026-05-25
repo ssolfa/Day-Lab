@@ -1,57 +1,43 @@
-import 'dart:math';
 import '../database/database.dart';
 
 class RecommendationResult {
-  final String choice; // "A" or "B"
+  final String choiceLabel;
   final String reason;
 
-  const RecommendationResult({required this.choice, required this.reason});
+  const RecommendationResult({required this.choiceLabel, required this.reason});
 }
 
 class RecommendationService {
-  /// 데이터 4건 미만 = 랜덤, 4건 이상 = 평균 점수 비교
+  /// 최근 무드 데이터 기반 추천
   static RecommendationResult recommend({
-    required Test test,
-    required List<DailyRecord> records,
+    required List<DailyMood> moods,
   }) {
-    final aRecords = records.where((r) => r.choice == 'A').toList();
-    final bRecords = records.where((r) => r.choice == 'B').toList();
-
-    if (aRecords.length + bRecords.length < 4) {
-      final pick = Random().nextBool() ? 'A' : 'B';
-      final label = pick == 'A' ? test.choiceA : test.choiceB;
-      return RecommendationResult(
-        choice: pick,
-        reason: '아직 데이터가 부족해요. 오늘은 $label 추천!',
-      );
-    }
-
-    final aAvg = _totalAvg(aRecords);
-    final bAvg = _totalAvg(bRecords);
-
-    if ((aAvg - bAvg).abs() < 0.1) {
+    if (moods.length < 3) {
       return const RecommendationResult(
-        choice: 'A',
-        reason: '두 선택지 점수가 비슷해요. 마음 가는 대로!',
+        choiceLabel: '데이터 수집 중',
+        reason: '아직 데이터가 부족해요. 며칠 더 기록해보세요!',
       );
     }
 
-    final winner = aAvg >= bAvg ? 'A' : 'B';
-    final label = winner == 'A' ? test.choiceA : test.choiceB;
-    final winAvg = winner == 'A' ? aAvg : bAvg;
-    final loseAvg = winner == 'A' ? bAvg : aAvg;
+    final recent = moods.take(7).toList();
+    final avgMood = recent.map((m) => m.mood).reduce((a, b) => a + b) / recent.length;
+    final avgEnergy = recent.map((m) => m.energy).reduce((a, b) => a + b) / recent.length;
 
-    return RecommendationResult(
-      choice: winner,
-      reason: '$label 평균 ${winAvg.toStringAsFixed(1)} vs ${loseAvg.toStringAsFixed(1)} → 오늘은 $label 추천!',
-    );
-  }
-
-  static double _totalAvg(List<DailyRecord> records) {
-    if (records.isEmpty) return 0;
-    final sum = records.fold<double>(0, (acc, r) {
-      return acc + (r.mood + r.productivity + r.energy + r.sleep) / 4;
-    });
-    return sum / records.length;
+    if (avgMood >= 4 && avgEnergy >= 4) {
+      return const RecommendationResult(
+        choiceLabel: '좋은 흐름!',
+        reason: '최근 기분과 에너지가 높아요. 이 루틴을 유지해보세요',
+      );
+    } else if (avgMood >= 3) {
+      return RecommendationResult(
+        choiceLabel: '나쁘지 않아요',
+        reason: '기분 ${avgMood.toStringAsFixed(1)}점. 새로운 선택을 시도해볼까요?',
+      );
+    } else {
+      return RecommendationResult(
+        choiceLabel: '변화가 필요해요',
+        reason: '최근 컨디션이 좋지 않았어요. 오늘은 다르게 해볼까요?',
+      );
+    }
   }
 }

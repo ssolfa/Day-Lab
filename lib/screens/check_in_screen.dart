@@ -7,15 +7,13 @@ import '../utils/date_utils.dart';
 import '../widgets/metric_slider.dart';
 
 class CheckInScreen extends StatefulWidget {
-  final Test test;
-  const CheckInScreen({super.key, required this.test});
+  const CheckInScreen({super.key});
 
   @override
   State<CheckInScreen> createState() => _CheckInScreenState();
 }
 
 class _CheckInScreenState extends State<CheckInScreen> {
-  String _choice = 'A';
   int _mood = 3;
   int _productivity = 3;
   int _energy = 3;
@@ -30,13 +28,10 @@ class _CheckInScreenState extends State<CheckInScreen> {
 
   Future<void> _submit() async {
     final db = context.read<AppDatabase>();
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final today = debugToday;
 
-    await db.insertRecord(DailyRecordsCompanion(
-      testId: Value(widget.test.id),
+    await db.insertMood(DailyMoodsCompanion(
       date: Value(today),
-      choice: Value(_choice),
       mood: Value(_mood),
       productivity: Value(_productivity),
       energy: Value(_energy),
@@ -44,80 +39,111 @@ class _CheckInScreenState extends State<CheckInScreen> {
       memo: Value(_memoCtrl.text.trim().isEmpty ? null : _memoCtrl.text.trim()),
     ));
 
-    // 마지막 날이면 테스트 완료
-    final day = dayNumber(widget.test.startDate);
-    if (day >= widget.test.durationDays) {
-      final records = await db.watchRecordsForTest(widget.test.id).first;
-      final winner = _calcWinner(records);
-      await db.completeTest(widget.test.id, winner);
+    if (mounted) {
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('오늘의 기록이 완료되었어요!'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
-
-    if (mounted) Navigator.of(context).pop();
-  }
-
-  String _calcWinner(List<DailyRecord> records) {
-    double avg(String choice) {
-      final filtered = records.where((r) => r.choice == choice).toList();
-      if (filtered.isEmpty) return 0;
-      final sum = filtered.fold<double>(0, (a, r) => a + (r.mood + r.productivity + r.energy + r.sleep) / 4);
-      return sum / filtered.length;
-    }
-
-    final aAvg = avg('A');
-    final bAvg = avg('B');
-    if ((aAvg - bAvg).abs() < 0.1) return 'draw';
-    return aAvg > bAvg ? 'A' : 'B';
   }
 
   @override
   Widget build(BuildContext context) {
-    final day = dayNumber(widget.test.startDate);
-    final total = widget.test.durationDays;
-    final choiceALabel = widget.test.choiceA;
-    final choiceBLabel = widget.test.choiceB;
+    final db = context.read<AppDatabase>();
+    final today = debugToday;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('오늘의 기록', style: TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(
+        title: const Text('오늘의 기록', style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
           children: [
-            // 테스트 정보 카드
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$choiceALabel vs $choiceBLabel · Day $day/$total',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '어떤 선택이 당신의 하루를 바꿀까요?',
-                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: 12),
-                  // A/B 선택
-                  Row(
-                    children: [
-                      _choiceChip('A', choiceALabel),
-                      const SizedBox(width: 8),
-                      _choiceChip('B', choiceBLabel),
-                    ],
-                  ),
-                ],
-              ),
+            // 오늘의 테스트 카드 (가로 스크롤)
+            StreamBuilder<List<Test>>(
+              stream: db.watchTestsForDate(today),
+              builder: (context, snap) {
+                final tests = snap.data ?? [];
+                if (tests.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.only(bottom: 20),
+                    child: Text(
+                      '오늘 만든 테스트가 없어요',
+                      style: TextStyle(fontSize: 13, color: Colors.grey),
+                    ),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '오늘의 선택',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textSecondary,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 72,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: tests.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (context, i) {
+                          final t = tests[i];
+                          final chosenLabel = t.chosen == 'A' ? t.choiceA : t.choiceB;
+                          return Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  '${t.choiceA} vs ${t.choiceB}',
+                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '→ $chosenLabel',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.accent == const Color(0xFFCCFF00)
+                                        ? AppColors.accentSurface
+                                        : AppColors.accent,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: 28),
 
-            // 슬라이더들
+            // 무드 슬라이더
+            const Text(
+              '오늘 하루 어땠어?',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 16),
             MetricSlider(
               icon: Icons.mood,
               label: 'Mood',
@@ -171,32 +197,6 @@ class _CheckInScreenState extends State<CheckInScreen> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _choiceChip(String value, String label) {
-    final selected = _choice == value;
-    return GestureDetector(
-      onTap: () => setState(() => _choice = value),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.accent : Colors.transparent,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: selected ? AppColors.accent : AppColors.textPrimary,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: Text(
-          '$value ($label)',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: selected ? AppColors.textPrimary : AppColors.textPrimary,
-          ),
         ),
       ),
     );

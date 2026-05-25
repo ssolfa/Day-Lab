@@ -9,23 +9,47 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(tables: [Tests, DailyRecords])
+@DriftDatabase(tables: [Tests, DailyMoods])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (Migrator m) async {
+          await m.createAll();
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            // v1 → v2: 완전히 새 스키마로 전환
+            // 기존 데이터는 호환 불가 (구조가 완전히 다름)
+            await m.deleteTable('daily_records');
+            await m.deleteTable('tests');
+            await m.createAll();
+          }
+        },
+      );
 
   // ── Tests 쿼리 ──
 
-  Stream<List<Test>> watchActiveTests() {
-    return (select(tests)..where((t) => t.status.equals('active'))).watch();
+  /// 특정 날짜의 테스트 목록 (실시간)
+  Stream<List<Test>> watchTestsForDate(DateTime date) {
+    final start = DateTime(date.year, date.month, date.day);
+    final end = start.add(const Duration(days: 1));
+    return (select(tests)
+          ..where((t) =>
+              t.date.isBiggerOrEqualValue(start) &
+              t.date.isSmallerThanValue(end))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .watch();
   }
 
-  Stream<List<Test>> watchCompletedTests() {
+  /// 모든 테스트 (히스토리용, 날짜 내림차순)
+  Stream<List<Test>> watchAllTests() {
     return (select(tests)
-          ..where((t) => t.status.equals('completed'))
-          ..orderBy([(t) => OrderingTerm.desc(t.endDate)]))
+          ..orderBy([(t) => OrderingTerm.desc(t.date)]))
         .watch();
   }
 
@@ -33,39 +57,48 @@ class AppDatabase extends _$AppDatabase {
     return into(tests).insert(entry);
   }
 
-  Future<void> completeTest(int testId, String winner) {
-    return (update(tests)..where((t) => t.id.equals(testId)))
-        .write(TestsCompanion(status: const Value('completed'), winner: Value(winner)));
-  }
-
-  Future<int> deleteTestAndRecords(int testId) async {
-    await (delete(dailyRecords)..where((r) => r.testId.equals(testId))).go();
+  Future<int> deleteTest(int testId) {
     return (delete(tests)..where((t) => t.id.equals(testId))).go();
   }
 
-  // ── DailyRecords 쿼리 ──
+  // ── DailyMoods 쿼리 ──
 
-  Future<DailyRecord?> getTodayRecord(int testId, DateTime today) {
-    final start = DateTime(today.year, today.month, today.day);
+  /// 특정 날짜의 무드 기록
+  Future<DailyMood?> getMoodForDate(DateTime date) {
+    final start = DateTime(date.year, date.month, date.day);
     final end = start.add(const Duration(days: 1));
-    return (select(dailyRecords)
-          ..where((r) =>
-              r.testId.equals(testId) &
-              r.date.isBiggerOrEqualValue(start) &
-              r.date.isSmallerThanValue(end)))
+    return (select(dailyMoods)
+          ..where((m) =>
+              m.date.isBiggerOrEqualValue(start) &
+              m.date.isSmallerThanValue(end)))
         .getSingleOrNull();
   }
 
-  Stream<List<DailyRecord>> watchRecordsForTest(int testId) {
-    return (select(dailyRecords)..where((r) => r.testId.equals(testId))).watch();
+  /// 특정 날짜의 무드 기록 (실시간)
+  Stream<DailyMood?> watchMoodForDate(DateTime date) {
+    final start = DateTime(date.year, date.month, date.day);
+    final end = start.add(const Duration(days: 1));
+    return (select(dailyMoods)
+          ..where((m) =>
+              m.date.isBiggerOrEqualValue(start) &
+              m.date.isSmallerThanValue(end)))
+        .watchSingleOrNull();
   }
 
-  Future<int> insertRecord(DailyRecordsCompanion entry) {
-    return into(dailyRecords).insert(entry);
+  /// 모든 무드 기록 (히스토리용, 날짜 내림차순)
+  Stream<List<DailyMood>> watchAllMoods() {
+    return (select(dailyMoods)
+          ..orderBy([(m) => OrderingTerm.desc(m.date)]))
+        .watch();
   }
 
+  Future<int> insertMood(DailyMoodsCompanion entry) {
+    return into(dailyMoods).insert(entry);
+  }
+
+  /// 전체 데이터 삭제
   Future<void> deleteAllData() async {
-    await delete(dailyRecords).go();
+    await delete(dailyMoods).go();
     await delete(tests).go();
   }
 }

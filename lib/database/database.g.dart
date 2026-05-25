@@ -21,15 +21,6 @@ class $TestsTable extends Tests with TableInfo<$TestsTable, Test> {
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
-  static const VerificationMeta _topicMeta = const VerificationMeta('topic');
-  @override
-  late final GeneratedColumn<String> topic = GeneratedColumn<String>(
-    'topic',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
   static const VerificationMeta _choiceAMeta = const VerificationMeta(
     'choiceA',
   );
@@ -52,69 +43,43 @@ class $TestsTable extends Tests with TableInfo<$TestsTable, Test> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _durationDaysMeta = const VerificationMeta(
-    'durationDays',
-  );
+  static const VerificationMeta _chosenMeta = const VerificationMeta('chosen');
   @override
-  late final GeneratedColumn<int> durationDays = GeneratedColumn<int>(
-    'duration_days',
+  late final GeneratedColumn<String> chosen = GeneratedColumn<String>(
+    'chosen',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _startDateMeta = const VerificationMeta(
-    'startDate',
-  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
   @override
-  late final GeneratedColumn<DateTime> startDate = GeneratedColumn<DateTime>(
-    'start_date',
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _endDateMeta = const VerificationMeta(
-    'endDate',
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
   );
   @override
-  late final GeneratedColumn<DateTime> endDate = GeneratedColumn<DateTime>(
-    'end_date',
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
-  );
-  static const VerificationMeta _statusMeta = const VerificationMeta('status');
-  @override
-  late final GeneratedColumn<String> status = GeneratedColumn<String>(
-    'status',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant('active'),
-  );
-  static const VerificationMeta _winnerMeta = const VerificationMeta('winner');
-  @override
-  late final GeneratedColumn<String> winner = GeneratedColumn<String>(
-    'winner',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
   );
   @override
   List<GeneratedColumn> get $columns => [
     id,
-    topic,
     choiceA,
     choiceB,
-    durationDays,
-    startDate,
-    endDate,
-    status,
-    winner,
+    chosen,
+    date,
+    createdAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -130,14 +95,6 @@ class $TestsTable extends Tests with TableInfo<$TestsTable, Test> {
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('topic')) {
-      context.handle(
-        _topicMeta,
-        topic.isAcceptableOrUnknown(data['topic']!, _topicMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_topicMeta);
     }
     if (data.containsKey('choice_a')) {
       context.handle(
@@ -155,44 +112,29 @@ class $TestsTable extends Tests with TableInfo<$TestsTable, Test> {
     } else if (isInserting) {
       context.missing(_choiceBMeta);
     }
-    if (data.containsKey('duration_days')) {
+    if (data.containsKey('chosen')) {
       context.handle(
-        _durationDaysMeta,
-        durationDays.isAcceptableOrUnknown(
-          data['duration_days']!,
-          _durationDaysMeta,
-        ),
+        _chosenMeta,
+        chosen.isAcceptableOrUnknown(data['chosen']!, _chosenMeta),
       );
     } else if (isInserting) {
-      context.missing(_durationDaysMeta);
+      context.missing(_chosenMeta);
     }
-    if (data.containsKey('start_date')) {
+    if (data.containsKey('date')) {
       context.handle(
-        _startDateMeta,
-        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
       );
     } else if (isInserting) {
-      context.missing(_startDateMeta);
+      context.missing(_dateMeta);
     }
-    if (data.containsKey('end_date')) {
+    if (data.containsKey('created_at')) {
       context.handle(
-        _endDateMeta,
-        endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     } else if (isInserting) {
-      context.missing(_endDateMeta);
-    }
-    if (data.containsKey('status')) {
-      context.handle(
-        _statusMeta,
-        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
-      );
-    }
-    if (data.containsKey('winner')) {
-      context.handle(
-        _winnerMeta,
-        winner.isAcceptableOrUnknown(data['winner']!, _winnerMeta),
-      );
+      context.missing(_createdAtMeta);
     }
     return context;
   }
@@ -207,10 +149,6 @@ class $TestsTable extends Tests with TableInfo<$TestsTable, Test> {
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
-      topic: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}topic'],
-      )!,
       choiceA: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}choice_a'],
@@ -219,26 +157,18 @@ class $TestsTable extends Tests with TableInfo<$TestsTable, Test> {
         DriftSqlType.string,
         data['${effectivePrefix}choice_b'],
       )!,
-      durationDays: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}duration_days'],
-      )!,
-      startDate: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}start_date'],
-      )!,
-      endDate: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}end_date'],
-      )!,
-      status: attachedDatabase.typeMapping.read(
+      chosen: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}status'],
+        data['${effectivePrefix}chosen'],
       )!,
-      winner: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}winner'],
-      ),
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
     );
   }
 
@@ -250,55 +180,39 @@ class $TestsTable extends Tests with TableInfo<$TestsTable, Test> {
 
 class Test extends DataClass implements Insertable<Test> {
   final int id;
-  final String topic;
   final String choiceA;
   final String choiceB;
-  final int durationDays;
-  final DateTime startDate;
-  final DateTime endDate;
-  final String status;
-  final String? winner;
+  final String chosen;
+  final DateTime date;
+  final DateTime createdAt;
   const Test({
     required this.id,
-    required this.topic,
     required this.choiceA,
     required this.choiceB,
-    required this.durationDays,
-    required this.startDate,
-    required this.endDate,
-    required this.status,
-    this.winner,
+    required this.chosen,
+    required this.date,
+    required this.createdAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['topic'] = Variable<String>(topic);
     map['choice_a'] = Variable<String>(choiceA);
     map['choice_b'] = Variable<String>(choiceB);
-    map['duration_days'] = Variable<int>(durationDays);
-    map['start_date'] = Variable<DateTime>(startDate);
-    map['end_date'] = Variable<DateTime>(endDate);
-    map['status'] = Variable<String>(status);
-    if (!nullToAbsent || winner != null) {
-      map['winner'] = Variable<String>(winner);
-    }
+    map['chosen'] = Variable<String>(chosen);
+    map['date'] = Variable<DateTime>(date);
+    map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
 
   TestsCompanion toCompanion(bool nullToAbsent) {
     return TestsCompanion(
       id: Value(id),
-      topic: Value(topic),
       choiceA: Value(choiceA),
       choiceB: Value(choiceB),
-      durationDays: Value(durationDays),
-      startDate: Value(startDate),
-      endDate: Value(endDate),
-      status: Value(status),
-      winner: winner == null && nullToAbsent
-          ? const Value.absent()
-          : Value(winner),
+      chosen: Value(chosen),
+      date: Value(date),
+      createdAt: Value(createdAt),
     );
   }
 
@@ -309,14 +223,11 @@ class Test extends DataClass implements Insertable<Test> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Test(
       id: serializer.fromJson<int>(json['id']),
-      topic: serializer.fromJson<String>(json['topic']),
       choiceA: serializer.fromJson<String>(json['choiceA']),
       choiceB: serializer.fromJson<String>(json['choiceB']),
-      durationDays: serializer.fromJson<int>(json['durationDays']),
-      startDate: serializer.fromJson<DateTime>(json['startDate']),
-      endDate: serializer.fromJson<DateTime>(json['endDate']),
-      status: serializer.fromJson<String>(json['status']),
-      winner: serializer.fromJson<String?>(json['winner']),
+      chosen: serializer.fromJson<String>(json['chosen']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
   @override
@@ -324,51 +235,37 @@ class Test extends DataClass implements Insertable<Test> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'topic': serializer.toJson<String>(topic),
       'choiceA': serializer.toJson<String>(choiceA),
       'choiceB': serializer.toJson<String>(choiceB),
-      'durationDays': serializer.toJson<int>(durationDays),
-      'startDate': serializer.toJson<DateTime>(startDate),
-      'endDate': serializer.toJson<DateTime>(endDate),
-      'status': serializer.toJson<String>(status),
-      'winner': serializer.toJson<String?>(winner),
+      'chosen': serializer.toJson<String>(chosen),
+      'date': serializer.toJson<DateTime>(date),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
 
   Test copyWith({
     int? id,
-    String? topic,
     String? choiceA,
     String? choiceB,
-    int? durationDays,
-    DateTime? startDate,
-    DateTime? endDate,
-    String? status,
-    Value<String?> winner = const Value.absent(),
+    String? chosen,
+    DateTime? date,
+    DateTime? createdAt,
   }) => Test(
     id: id ?? this.id,
-    topic: topic ?? this.topic,
     choiceA: choiceA ?? this.choiceA,
     choiceB: choiceB ?? this.choiceB,
-    durationDays: durationDays ?? this.durationDays,
-    startDate: startDate ?? this.startDate,
-    endDate: endDate ?? this.endDate,
-    status: status ?? this.status,
-    winner: winner.present ? winner.value : this.winner,
+    chosen: chosen ?? this.chosen,
+    date: date ?? this.date,
+    createdAt: createdAt ?? this.createdAt,
   );
   Test copyWithCompanion(TestsCompanion data) {
     return Test(
       id: data.id.present ? data.id.value : this.id,
-      topic: data.topic.present ? data.topic.value : this.topic,
       choiceA: data.choiceA.present ? data.choiceA.value : this.choiceA,
       choiceB: data.choiceB.present ? data.choiceB.value : this.choiceB,
-      durationDays: data.durationDays.present
-          ? data.durationDays.value
-          : this.durationDays,
-      startDate: data.startDate.present ? data.startDate.value : this.startDate,
-      endDate: data.endDate.present ? data.endDate.value : this.endDate,
-      status: data.status.present ? data.status.value : this.status,
-      winner: data.winner.present ? data.winner.value : this.winner,
+      chosen: data.chosen.present ? data.chosen.value : this.chosen,
+      date: data.date.present ? data.date.value : this.date,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
 
@@ -376,127 +273,90 @@ class Test extends DataClass implements Insertable<Test> {
   String toString() {
     return (StringBuffer('Test(')
           ..write('id: $id, ')
-          ..write('topic: $topic, ')
           ..write('choiceA: $choiceA, ')
           ..write('choiceB: $choiceB, ')
-          ..write('durationDays: $durationDays, ')
-          ..write('startDate: $startDate, ')
-          ..write('endDate: $endDate, ')
-          ..write('status: $status, ')
-          ..write('winner: $winner')
+          ..write('chosen: $chosen, ')
+          ..write('date: $date, ')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    topic,
-    choiceA,
-    choiceB,
-    durationDays,
-    startDate,
-    endDate,
-    status,
-    winner,
-  );
+  int get hashCode =>
+      Object.hash(id, choiceA, choiceB, chosen, date, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Test &&
           other.id == this.id &&
-          other.topic == this.topic &&
           other.choiceA == this.choiceA &&
           other.choiceB == this.choiceB &&
-          other.durationDays == this.durationDays &&
-          other.startDate == this.startDate &&
-          other.endDate == this.endDate &&
-          other.status == this.status &&
-          other.winner == this.winner);
+          other.chosen == this.chosen &&
+          other.date == this.date &&
+          other.createdAt == this.createdAt);
 }
 
 class TestsCompanion extends UpdateCompanion<Test> {
   final Value<int> id;
-  final Value<String> topic;
   final Value<String> choiceA;
   final Value<String> choiceB;
-  final Value<int> durationDays;
-  final Value<DateTime> startDate;
-  final Value<DateTime> endDate;
-  final Value<String> status;
-  final Value<String?> winner;
+  final Value<String> chosen;
+  final Value<DateTime> date;
+  final Value<DateTime> createdAt;
   const TestsCompanion({
     this.id = const Value.absent(),
-    this.topic = const Value.absent(),
     this.choiceA = const Value.absent(),
     this.choiceB = const Value.absent(),
-    this.durationDays = const Value.absent(),
-    this.startDate = const Value.absent(),
-    this.endDate = const Value.absent(),
-    this.status = const Value.absent(),
-    this.winner = const Value.absent(),
+    this.chosen = const Value.absent(),
+    this.date = const Value.absent(),
+    this.createdAt = const Value.absent(),
   });
   TestsCompanion.insert({
     this.id = const Value.absent(),
-    required String topic,
     required String choiceA,
     required String choiceB,
-    required int durationDays,
-    required DateTime startDate,
-    required DateTime endDate,
-    this.status = const Value.absent(),
-    this.winner = const Value.absent(),
-  }) : topic = Value(topic),
-       choiceA = Value(choiceA),
+    required String chosen,
+    required DateTime date,
+    required DateTime createdAt,
+  }) : choiceA = Value(choiceA),
        choiceB = Value(choiceB),
-       durationDays = Value(durationDays),
-       startDate = Value(startDate),
-       endDate = Value(endDate);
+       chosen = Value(chosen),
+       date = Value(date),
+       createdAt = Value(createdAt);
   static Insertable<Test> custom({
     Expression<int>? id,
-    Expression<String>? topic,
     Expression<String>? choiceA,
     Expression<String>? choiceB,
-    Expression<int>? durationDays,
-    Expression<DateTime>? startDate,
-    Expression<DateTime>? endDate,
-    Expression<String>? status,
-    Expression<String>? winner,
+    Expression<String>? chosen,
+    Expression<DateTime>? date,
+    Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (topic != null) 'topic': topic,
       if (choiceA != null) 'choice_a': choiceA,
       if (choiceB != null) 'choice_b': choiceB,
-      if (durationDays != null) 'duration_days': durationDays,
-      if (startDate != null) 'start_date': startDate,
-      if (endDate != null) 'end_date': endDate,
-      if (status != null) 'status': status,
-      if (winner != null) 'winner': winner,
+      if (chosen != null) 'chosen': chosen,
+      if (date != null) 'date': date,
+      if (createdAt != null) 'created_at': createdAt,
     });
   }
 
   TestsCompanion copyWith({
     Value<int>? id,
-    Value<String>? topic,
     Value<String>? choiceA,
     Value<String>? choiceB,
-    Value<int>? durationDays,
-    Value<DateTime>? startDate,
-    Value<DateTime>? endDate,
-    Value<String>? status,
-    Value<String?>? winner,
+    Value<String>? chosen,
+    Value<DateTime>? date,
+    Value<DateTime>? createdAt,
   }) {
     return TestsCompanion(
       id: id ?? this.id,
-      topic: topic ?? this.topic,
       choiceA: choiceA ?? this.choiceA,
       choiceB: choiceB ?? this.choiceB,
-      durationDays: durationDays ?? this.durationDays,
-      startDate: startDate ?? this.startDate,
-      endDate: endDate ?? this.endDate,
-      status: status ?? this.status,
-      winner: winner ?? this.winner,
+      chosen: chosen ?? this.chosen,
+      date: date ?? this.date,
+      createdAt: createdAt ?? this.createdAt,
     );
   }
 
@@ -506,29 +366,20 @@ class TestsCompanion extends UpdateCompanion<Test> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
-    if (topic.present) {
-      map['topic'] = Variable<String>(topic.value);
-    }
     if (choiceA.present) {
       map['choice_a'] = Variable<String>(choiceA.value);
     }
     if (choiceB.present) {
       map['choice_b'] = Variable<String>(choiceB.value);
     }
-    if (durationDays.present) {
-      map['duration_days'] = Variable<int>(durationDays.value);
+    if (chosen.present) {
+      map['chosen'] = Variable<String>(chosen.value);
     }
-    if (startDate.present) {
-      map['start_date'] = Variable<DateTime>(startDate.value);
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
     }
-    if (endDate.present) {
-      map['end_date'] = Variable<DateTime>(endDate.value);
-    }
-    if (status.present) {
-      map['status'] = Variable<String>(status.value);
-    }
-    if (winner.present) {
-      map['winner'] = Variable<String>(winner.value);
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
     }
     return map;
   }
@@ -537,25 +388,22 @@ class TestsCompanion extends UpdateCompanion<Test> {
   String toString() {
     return (StringBuffer('TestsCompanion(')
           ..write('id: $id, ')
-          ..write('topic: $topic, ')
           ..write('choiceA: $choiceA, ')
           ..write('choiceB: $choiceB, ')
-          ..write('durationDays: $durationDays, ')
-          ..write('startDate: $startDate, ')
-          ..write('endDate: $endDate, ')
-          ..write('status: $status, ')
-          ..write('winner: $winner')
+          ..write('chosen: $chosen, ')
+          ..write('date: $date, ')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 }
 
-class $DailyRecordsTable extends DailyRecords
-    with TableInfo<$DailyRecordsTable, DailyRecord> {
+class $DailyMoodsTable extends DailyMoods
+    with TableInfo<$DailyMoodsTable, DailyMood> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $DailyRecordsTable(this.attachedDatabase, [this._alias]);
+  $DailyMoodsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -569,18 +417,6 @@ class $DailyRecordsTable extends DailyRecords
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
-  static const VerificationMeta _testIdMeta = const VerificationMeta('testId');
-  @override
-  late final GeneratedColumn<int> testId = GeneratedColumn<int>(
-    'test_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES tests (id)',
-    ),
-  );
   static const VerificationMeta _dateMeta = const VerificationMeta('date');
   @override
   late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
@@ -589,15 +425,7 @@ class $DailyRecordsTable extends DailyRecords
     false,
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
-  );
-  static const VerificationMeta _choiceMeta = const VerificationMeta('choice');
-  @override
-  late final GeneratedColumn<String> choice = GeneratedColumn<String>(
-    'choice',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
   static const VerificationMeta _moodMeta = const VerificationMeta('mood');
   @override
@@ -649,9 +477,7 @@ class $DailyRecordsTable extends DailyRecords
   @override
   List<GeneratedColumn> get $columns => [
     id,
-    testId,
     date,
-    choice,
     mood,
     productivity,
     energy,
@@ -662,24 +488,16 @@ class $DailyRecordsTable extends DailyRecords
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'daily_records';
+  static const String $name = 'daily_moods';
   @override
   VerificationContext validateIntegrity(
-    Insertable<DailyRecord> instance, {
+    Insertable<DailyMood> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('test_id')) {
-      context.handle(
-        _testIdMeta,
-        testId.isAcceptableOrUnknown(data['test_id']!, _testIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_testIdMeta);
     }
     if (data.containsKey('date')) {
       context.handle(
@@ -688,14 +506,6 @@ class $DailyRecordsTable extends DailyRecords
       );
     } else if (isInserting) {
       context.missing(_dateMeta);
-    }
-    if (data.containsKey('choice')) {
-      context.handle(
-        _choiceMeta,
-        choice.isAcceptableOrUnknown(data['choice']!, _choiceMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_choiceMeta);
     }
     if (data.containsKey('mood')) {
       context.handle(
@@ -744,24 +554,16 @@ class $DailyRecordsTable extends DailyRecords
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  DailyRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+  DailyMood map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return DailyRecord(
+    return DailyMood(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
-      testId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}test_id'],
-      )!,
       date: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}date'],
-      )!,
-      choice: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}choice'],
       )!,
       mood: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -787,26 +589,22 @@ class $DailyRecordsTable extends DailyRecords
   }
 
   @override
-  $DailyRecordsTable createAlias(String alias) {
-    return $DailyRecordsTable(attachedDatabase, alias);
+  $DailyMoodsTable createAlias(String alias) {
+    return $DailyMoodsTable(attachedDatabase, alias);
   }
 }
 
-class DailyRecord extends DataClass implements Insertable<DailyRecord> {
+class DailyMood extends DataClass implements Insertable<DailyMood> {
   final int id;
-  final int testId;
   final DateTime date;
-  final String choice;
   final int mood;
   final int productivity;
   final int energy;
   final int sleep;
   final String? memo;
-  const DailyRecord({
+  const DailyMood({
     required this.id,
-    required this.testId,
     required this.date,
-    required this.choice,
     required this.mood,
     required this.productivity,
     required this.energy,
@@ -817,9 +615,7 @@ class DailyRecord extends DataClass implements Insertable<DailyRecord> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['test_id'] = Variable<int>(testId);
     map['date'] = Variable<DateTime>(date);
-    map['choice'] = Variable<String>(choice);
     map['mood'] = Variable<int>(mood);
     map['productivity'] = Variable<int>(productivity);
     map['energy'] = Variable<int>(energy);
@@ -830,12 +626,10 @@ class DailyRecord extends DataClass implements Insertable<DailyRecord> {
     return map;
   }
 
-  DailyRecordsCompanion toCompanion(bool nullToAbsent) {
-    return DailyRecordsCompanion(
+  DailyMoodsCompanion toCompanion(bool nullToAbsent) {
+    return DailyMoodsCompanion(
       id: Value(id),
-      testId: Value(testId),
       date: Value(date),
-      choice: Value(choice),
       mood: Value(mood),
       productivity: Value(productivity),
       energy: Value(energy),
@@ -844,16 +638,14 @@ class DailyRecord extends DataClass implements Insertable<DailyRecord> {
     );
   }
 
-  factory DailyRecord.fromJson(
+  factory DailyMood.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return DailyRecord(
+    return DailyMood(
       id: serializer.fromJson<int>(json['id']),
-      testId: serializer.fromJson<int>(json['testId']),
       date: serializer.fromJson<DateTime>(json['date']),
-      choice: serializer.fromJson<String>(json['choice']),
       mood: serializer.fromJson<int>(json['mood']),
       productivity: serializer.fromJson<int>(json['productivity']),
       energy: serializer.fromJson<int>(json['energy']),
@@ -866,9 +658,7 @@ class DailyRecord extends DataClass implements Insertable<DailyRecord> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'testId': serializer.toJson<int>(testId),
       'date': serializer.toJson<DateTime>(date),
-      'choice': serializer.toJson<String>(choice),
       'mood': serializer.toJson<int>(mood),
       'productivity': serializer.toJson<int>(productivity),
       'energy': serializer.toJson<int>(energy),
@@ -877,33 +667,27 @@ class DailyRecord extends DataClass implements Insertable<DailyRecord> {
     };
   }
 
-  DailyRecord copyWith({
+  DailyMood copyWith({
     int? id,
-    int? testId,
     DateTime? date,
-    String? choice,
     int? mood,
     int? productivity,
     int? energy,
     int? sleep,
     Value<String?> memo = const Value.absent(),
-  }) => DailyRecord(
+  }) => DailyMood(
     id: id ?? this.id,
-    testId: testId ?? this.testId,
     date: date ?? this.date,
-    choice: choice ?? this.choice,
     mood: mood ?? this.mood,
     productivity: productivity ?? this.productivity,
     energy: energy ?? this.energy,
     sleep: sleep ?? this.sleep,
     memo: memo.present ? memo.value : this.memo,
   );
-  DailyRecord copyWithCompanion(DailyRecordsCompanion data) {
-    return DailyRecord(
+  DailyMood copyWithCompanion(DailyMoodsCompanion data) {
+    return DailyMood(
       id: data.id.present ? data.id.value : this.id,
-      testId: data.testId.present ? data.testId.value : this.testId,
       date: data.date.present ? data.date.value : this.date,
-      choice: data.choice.present ? data.choice.value : this.choice,
       mood: data.mood.present ? data.mood.value : this.mood,
       productivity: data.productivity.present
           ? data.productivity.value
@@ -916,11 +700,9 @@ class DailyRecord extends DataClass implements Insertable<DailyRecord> {
 
   @override
   String toString() {
-    return (StringBuffer('DailyRecord(')
+    return (StringBuffer('DailyMood(')
           ..write('id: $id, ')
-          ..write('testId: $testId, ')
           ..write('date: $date, ')
-          ..write('choice: $choice, ')
           ..write('mood: $mood, ')
           ..write('productivity: $productivity, ')
           ..write('energy: $energy, ')
@@ -931,25 +713,14 @@ class DailyRecord extends DataClass implements Insertable<DailyRecord> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    testId,
-    date,
-    choice,
-    mood,
-    productivity,
-    energy,
-    sleep,
-    memo,
-  );
+  int get hashCode =>
+      Object.hash(id, date, mood, productivity, energy, sleep, memo);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is DailyRecord &&
+      (other is DailyMood &&
           other.id == this.id &&
-          other.testId == this.testId &&
           other.date == this.date &&
-          other.choice == this.choice &&
           other.mood == this.mood &&
           other.productivity == this.productivity &&
           other.energy == this.energy &&
@@ -957,49 +728,39 @@ class DailyRecord extends DataClass implements Insertable<DailyRecord> {
           other.memo == this.memo);
 }
 
-class DailyRecordsCompanion extends UpdateCompanion<DailyRecord> {
+class DailyMoodsCompanion extends UpdateCompanion<DailyMood> {
   final Value<int> id;
-  final Value<int> testId;
   final Value<DateTime> date;
-  final Value<String> choice;
   final Value<int> mood;
   final Value<int> productivity;
   final Value<int> energy;
   final Value<int> sleep;
   final Value<String?> memo;
-  const DailyRecordsCompanion({
+  const DailyMoodsCompanion({
     this.id = const Value.absent(),
-    this.testId = const Value.absent(),
     this.date = const Value.absent(),
-    this.choice = const Value.absent(),
     this.mood = const Value.absent(),
     this.productivity = const Value.absent(),
     this.energy = const Value.absent(),
     this.sleep = const Value.absent(),
     this.memo = const Value.absent(),
   });
-  DailyRecordsCompanion.insert({
+  DailyMoodsCompanion.insert({
     this.id = const Value.absent(),
-    required int testId,
     required DateTime date,
-    required String choice,
     required int mood,
     required int productivity,
     required int energy,
     required int sleep,
     this.memo = const Value.absent(),
-  }) : testId = Value(testId),
-       date = Value(date),
-       choice = Value(choice),
+  }) : date = Value(date),
        mood = Value(mood),
        productivity = Value(productivity),
        energy = Value(energy),
        sleep = Value(sleep);
-  static Insertable<DailyRecord> custom({
+  static Insertable<DailyMood> custom({
     Expression<int>? id,
-    Expression<int>? testId,
     Expression<DateTime>? date,
-    Expression<String>? choice,
     Expression<int>? mood,
     Expression<int>? productivity,
     Expression<int>? energy,
@@ -1008,9 +769,7 @@ class DailyRecordsCompanion extends UpdateCompanion<DailyRecord> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (testId != null) 'test_id': testId,
       if (date != null) 'date': date,
-      if (choice != null) 'choice': choice,
       if (mood != null) 'mood': mood,
       if (productivity != null) 'productivity': productivity,
       if (energy != null) 'energy': energy,
@@ -1019,22 +778,18 @@ class DailyRecordsCompanion extends UpdateCompanion<DailyRecord> {
     });
   }
 
-  DailyRecordsCompanion copyWith({
+  DailyMoodsCompanion copyWith({
     Value<int>? id,
-    Value<int>? testId,
     Value<DateTime>? date,
-    Value<String>? choice,
     Value<int>? mood,
     Value<int>? productivity,
     Value<int>? energy,
     Value<int>? sleep,
     Value<String?>? memo,
   }) {
-    return DailyRecordsCompanion(
+    return DailyMoodsCompanion(
       id: id ?? this.id,
-      testId: testId ?? this.testId,
       date: date ?? this.date,
-      choice: choice ?? this.choice,
       mood: mood ?? this.mood,
       productivity: productivity ?? this.productivity,
       energy: energy ?? this.energy,
@@ -1049,14 +804,8 @@ class DailyRecordsCompanion extends UpdateCompanion<DailyRecord> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
-    if (testId.present) {
-      map['test_id'] = Variable<int>(testId.value);
-    }
     if (date.present) {
       map['date'] = Variable<DateTime>(date.value);
-    }
-    if (choice.present) {
-      map['choice'] = Variable<String>(choice.value);
     }
     if (mood.present) {
       map['mood'] = Variable<int>(mood.value);
@@ -1078,11 +827,9 @@ class DailyRecordsCompanion extends UpdateCompanion<DailyRecord> {
 
   @override
   String toString() {
-    return (StringBuffer('DailyRecordsCompanion(')
+    return (StringBuffer('DailyMoodsCompanion(')
           ..write('id: $id, ')
-          ..write('testId: $testId, ')
           ..write('date: $date, ')
-          ..write('choice: $choice, ')
           ..write('mood: $mood, ')
           ..write('productivity: $productivity, ')
           ..write('energy: $energy, ')
@@ -1097,61 +844,32 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $TestsTable tests = $TestsTable(this);
-  late final $DailyRecordsTable dailyRecords = $DailyRecordsTable(this);
+  late final $DailyMoodsTable dailyMoods = $DailyMoodsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [tests, dailyRecords];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [tests, dailyMoods];
 }
 
 typedef $$TestsTableCreateCompanionBuilder =
     TestsCompanion Function({
       Value<int> id,
-      required String topic,
       required String choiceA,
       required String choiceB,
-      required int durationDays,
-      required DateTime startDate,
-      required DateTime endDate,
-      Value<String> status,
-      Value<String?> winner,
+      required String chosen,
+      required DateTime date,
+      required DateTime createdAt,
     });
 typedef $$TestsTableUpdateCompanionBuilder =
     TestsCompanion Function({
       Value<int> id,
-      Value<String> topic,
       Value<String> choiceA,
       Value<String> choiceB,
-      Value<int> durationDays,
-      Value<DateTime> startDate,
-      Value<DateTime> endDate,
-      Value<String> status,
-      Value<String?> winner,
+      Value<String> chosen,
+      Value<DateTime> date,
+      Value<DateTime> createdAt,
     });
-
-final class $$TestsTableReferences
-    extends BaseReferences<_$AppDatabase, $TestsTable, Test> {
-  $$TestsTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static MultiTypedResultKey<$DailyRecordsTable, List<DailyRecord>>
-  _dailyRecordsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.dailyRecords,
-    aliasName: $_aliasNameGenerator(db.tests.id, db.dailyRecords.testId),
-  );
-
-  $$DailyRecordsTableProcessedTableManager get dailyRecordsRefs {
-    final manager = $$DailyRecordsTableTableManager(
-      $_db,
-      $_db.dailyRecords,
-    ).filter((f) => f.testId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_dailyRecordsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-}
 
 class $$TestsTableFilterComposer extends Composer<_$AppDatabase, $TestsTable> {
   $$TestsTableFilterComposer({
@@ -1166,11 +884,6 @@ class $$TestsTableFilterComposer extends Composer<_$AppDatabase, $TestsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get topic => $composableBuilder(
-    column: $table.topic,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<String> get choiceA => $composableBuilder(
     column: $table.choiceA,
     builder: (column) => ColumnFilters(column),
@@ -1181,55 +894,20 @@ class $$TestsTableFilterComposer extends Composer<_$AppDatabase, $TestsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get durationDays => $composableBuilder(
-    column: $table.durationDays,
+  ColumnFilters<String> get chosen => $composableBuilder(
+    column: $table.chosen,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get startDate => $composableBuilder(
-    column: $table.startDate,
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get endDate => $composableBuilder(
-    column: $table.endDate,
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
-
-  ColumnFilters<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get winner => $composableBuilder(
-    column: $table.winner,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  Expression<bool> dailyRecordsRefs(
-    Expression<bool> Function($$DailyRecordsTableFilterComposer f) f,
-  ) {
-    final $$DailyRecordsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.dailyRecords,
-      getReferencedColumn: (t) => t.testId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$DailyRecordsTableFilterComposer(
-            $db: $db,
-            $table: $db.dailyRecords,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 }
 
 class $$TestsTableOrderingComposer
@@ -1246,11 +924,6 @@ class $$TestsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get topic => $composableBuilder(
-    column: $table.topic,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get choiceA => $composableBuilder(
     column: $table.choiceA,
     builder: (column) => ColumnOrderings(column),
@@ -1261,28 +934,18 @@ class $$TestsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get durationDays => $composableBuilder(
-    column: $table.durationDays,
+  ColumnOrderings<String> get chosen => $composableBuilder(
+    column: $table.chosen,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get startDate => $composableBuilder(
-    column: $table.startDate,
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get endDate => $composableBuilder(
-    column: $table.endDate,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get winner => $composableBuilder(
-    column: $table.winner,
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -1299,56 +962,20 @@ class $$TestsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get topic =>
-      $composableBuilder(column: $table.topic, builder: (column) => column);
-
   GeneratedColumn<String> get choiceA =>
       $composableBuilder(column: $table.choiceA, builder: (column) => column);
 
   GeneratedColumn<String> get choiceB =>
       $composableBuilder(column: $table.choiceB, builder: (column) => column);
 
-  GeneratedColumn<int> get durationDays => $composableBuilder(
-    column: $table.durationDays,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get chosen =>
+      $composableBuilder(column: $table.chosen, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get startDate =>
-      $composableBuilder(column: $table.startDate, builder: (column) => column);
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get endDate =>
-      $composableBuilder(column: $table.endDate, builder: (column) => column);
-
-  GeneratedColumn<String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
-
-  GeneratedColumn<String> get winner =>
-      $composableBuilder(column: $table.winner, builder: (column) => column);
-
-  Expression<T> dailyRecordsRefs<T extends Object>(
-    Expression<T> Function($$DailyRecordsTableAnnotationComposer a) f,
-  ) {
-    final $$DailyRecordsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.dailyRecords,
-      getReferencedColumn: (t) => t.testId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$DailyRecordsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.dailyRecords,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
 }
 
 class $$TestsTableTableManager
@@ -1362,9 +989,9 @@ class $$TestsTableTableManager
           $$TestsTableAnnotationComposer,
           $$TestsTableCreateCompanionBuilder,
           $$TestsTableUpdateCompanionBuilder,
-          (Test, $$TestsTableReferences),
+          (Test, BaseReferences<_$AppDatabase, $TestsTable, Test>),
           Test,
-          PrefetchHooks Function({bool dailyRecordsRefs})
+          PrefetchHooks Function()
         > {
   $$TestsTableTableManager(_$AppDatabase db, $TestsTable table)
     : super(
@@ -1380,78 +1007,39 @@ class $$TestsTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                Value<String> topic = const Value.absent(),
                 Value<String> choiceA = const Value.absent(),
                 Value<String> choiceB = const Value.absent(),
-                Value<int> durationDays = const Value.absent(),
-                Value<DateTime> startDate = const Value.absent(),
-                Value<DateTime> endDate = const Value.absent(),
-                Value<String> status = const Value.absent(),
-                Value<String?> winner = const Value.absent(),
+                Value<String> chosen = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
               }) => TestsCompanion(
                 id: id,
-                topic: topic,
                 choiceA: choiceA,
                 choiceB: choiceB,
-                durationDays: durationDays,
-                startDate: startDate,
-                endDate: endDate,
-                status: status,
-                winner: winner,
+                chosen: chosen,
+                date: date,
+                createdAt: createdAt,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                required String topic,
                 required String choiceA,
                 required String choiceB,
-                required int durationDays,
-                required DateTime startDate,
-                required DateTime endDate,
-                Value<String> status = const Value.absent(),
-                Value<String?> winner = const Value.absent(),
+                required String chosen,
+                required DateTime date,
+                required DateTime createdAt,
               }) => TestsCompanion.insert(
                 id: id,
-                topic: topic,
                 choiceA: choiceA,
                 choiceB: choiceB,
-                durationDays: durationDays,
-                startDate: startDate,
-                endDate: endDate,
-                status: status,
-                winner: winner,
+                chosen: chosen,
+                date: date,
+                createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) =>
-                    (e.readTable(table), $$TestsTableReferences(db, table, e)),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
-          prefetchHooksCallback: ({dailyRecordsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (dailyRecordsRefs) db.dailyRecords],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (dailyRecordsRefs)
-                    await $_getPrefetchedData<Test, $TestsTable, DailyRecord>(
-                      currentTable: table,
-                      referencedTable: $$TestsTableReferences
-                          ._dailyRecordsRefsTable(db),
-                      managerFromTypedResult: (p0) => $$TestsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).dailyRecordsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.testId == item.id),
-                      typedResults: items,
-                    ),
-                ];
-              },
-            );
-          },
+          prefetchHooksCallback: null,
         ),
       );
 }
@@ -1466,28 +1054,24 @@ typedef $$TestsTableProcessedTableManager =
       $$TestsTableAnnotationComposer,
       $$TestsTableCreateCompanionBuilder,
       $$TestsTableUpdateCompanionBuilder,
-      (Test, $$TestsTableReferences),
+      (Test, BaseReferences<_$AppDatabase, $TestsTable, Test>),
       Test,
-      PrefetchHooks Function({bool dailyRecordsRefs})
+      PrefetchHooks Function()
     >;
-typedef $$DailyRecordsTableCreateCompanionBuilder =
-    DailyRecordsCompanion Function({
+typedef $$DailyMoodsTableCreateCompanionBuilder =
+    DailyMoodsCompanion Function({
       Value<int> id,
-      required int testId,
       required DateTime date,
-      required String choice,
       required int mood,
       required int productivity,
       required int energy,
       required int sleep,
       Value<String?> memo,
     });
-typedef $$DailyRecordsTableUpdateCompanionBuilder =
-    DailyRecordsCompanion Function({
+typedef $$DailyMoodsTableUpdateCompanionBuilder =
+    DailyMoodsCompanion Function({
       Value<int> id,
-      Value<int> testId,
       Value<DateTime> date,
-      Value<String> choice,
       Value<int> mood,
       Value<int> productivity,
       Value<int> energy,
@@ -1495,32 +1079,9 @@ typedef $$DailyRecordsTableUpdateCompanionBuilder =
       Value<String?> memo,
     });
 
-final class $$DailyRecordsTableReferences
-    extends BaseReferences<_$AppDatabase, $DailyRecordsTable, DailyRecord> {
-  $$DailyRecordsTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $TestsTable _testIdTable(_$AppDatabase db) => db.tests.createAlias(
-    $_aliasNameGenerator(db.dailyRecords.testId, db.tests.id),
-  );
-
-  $$TestsTableProcessedTableManager get testId {
-    final $_column = $_itemColumn<int>('test_id')!;
-
-    final manager = $$TestsTableTableManager(
-      $_db,
-      $_db.tests,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_testIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$DailyRecordsTableFilterComposer
-    extends Composer<_$AppDatabase, $DailyRecordsTable> {
-  $$DailyRecordsTableFilterComposer({
+class $$DailyMoodsTableFilterComposer
+    extends Composer<_$AppDatabase, $DailyMoodsTable> {
+  $$DailyMoodsTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1534,11 +1095,6 @@ class $$DailyRecordsTableFilterComposer
 
   ColumnFilters<DateTime> get date => $composableBuilder(
     column: $table.date,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get choice => $composableBuilder(
-    column: $table.choice,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1566,34 +1122,11 @@ class $$DailyRecordsTableFilterComposer
     column: $table.memo,
     builder: (column) => ColumnFilters(column),
   );
-
-  $$TestsTableFilterComposer get testId {
-    final $$TestsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.testId,
-      referencedTable: $db.tests,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TestsTableFilterComposer(
-            $db: $db,
-            $table: $db.tests,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 }
 
-class $$DailyRecordsTableOrderingComposer
-    extends Composer<_$AppDatabase, $DailyRecordsTable> {
-  $$DailyRecordsTableOrderingComposer({
+class $$DailyMoodsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DailyMoodsTable> {
+  $$DailyMoodsTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1607,11 +1140,6 @@ class $$DailyRecordsTableOrderingComposer
 
   ColumnOrderings<DateTime> get date => $composableBuilder(
     column: $table.date,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get choice => $composableBuilder(
-    column: $table.choice,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -1639,34 +1167,11 @@ class $$DailyRecordsTableOrderingComposer
     column: $table.memo,
     builder: (column) => ColumnOrderings(column),
   );
-
-  $$TestsTableOrderingComposer get testId {
-    final $$TestsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.testId,
-      referencedTable: $db.tests,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TestsTableOrderingComposer(
-            $db: $db,
-            $table: $db.tests,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 }
 
-class $$DailyRecordsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $DailyRecordsTable> {
-  $$DailyRecordsTableAnnotationComposer({
+class $$DailyMoodsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DailyMoodsTable> {
+  $$DailyMoodsTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1678,9 +1183,6 @@ class $$DailyRecordsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
-
-  GeneratedColumn<String> get choice =>
-      $composableBuilder(column: $table.choice, builder: (column) => column);
 
   GeneratedColumn<int> get mood =>
       $composableBuilder(column: $table.mood, builder: (column) => column);
@@ -1698,73 +1200,49 @@ class $$DailyRecordsTableAnnotationComposer
 
   GeneratedColumn<String> get memo =>
       $composableBuilder(column: $table.memo, builder: (column) => column);
-
-  $$TestsTableAnnotationComposer get testId {
-    final $$TestsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.testId,
-      referencedTable: $db.tests,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TestsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.tests,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 }
 
-class $$DailyRecordsTableTableManager
+class $$DailyMoodsTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $DailyRecordsTable,
-          DailyRecord,
-          $$DailyRecordsTableFilterComposer,
-          $$DailyRecordsTableOrderingComposer,
-          $$DailyRecordsTableAnnotationComposer,
-          $$DailyRecordsTableCreateCompanionBuilder,
-          $$DailyRecordsTableUpdateCompanionBuilder,
-          (DailyRecord, $$DailyRecordsTableReferences),
-          DailyRecord,
-          PrefetchHooks Function({bool testId})
+          $DailyMoodsTable,
+          DailyMood,
+          $$DailyMoodsTableFilterComposer,
+          $$DailyMoodsTableOrderingComposer,
+          $$DailyMoodsTableAnnotationComposer,
+          $$DailyMoodsTableCreateCompanionBuilder,
+          $$DailyMoodsTableUpdateCompanionBuilder,
+          (
+            DailyMood,
+            BaseReferences<_$AppDatabase, $DailyMoodsTable, DailyMood>,
+          ),
+          DailyMood,
+          PrefetchHooks Function()
         > {
-  $$DailyRecordsTableTableManager(_$AppDatabase db, $DailyRecordsTable table)
+  $$DailyMoodsTableTableManager(_$AppDatabase db, $DailyMoodsTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$DailyRecordsTableFilterComposer($db: db, $table: table),
+              $$DailyMoodsTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$DailyRecordsTableOrderingComposer($db: db, $table: table),
+              $$DailyMoodsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$DailyRecordsTableAnnotationComposer($db: db, $table: table),
+              $$DailyMoodsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                Value<int> testId = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
-                Value<String> choice = const Value.absent(),
                 Value<int> mood = const Value.absent(),
                 Value<int> productivity = const Value.absent(),
                 Value<int> energy = const Value.absent(),
                 Value<int> sleep = const Value.absent(),
                 Value<String?> memo = const Value.absent(),
-              }) => DailyRecordsCompanion(
+              }) => DailyMoodsCompanion(
                 id: id,
-                testId: testId,
                 date: date,
-                choice: choice,
                 mood: mood,
                 productivity: productivity,
                 energy: energy,
@@ -1774,19 +1252,15 @@ class $$DailyRecordsTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                required int testId,
                 required DateTime date,
-                required String choice,
                 required int mood,
                 required int productivity,
                 required int energy,
                 required int sleep,
                 Value<String?> memo = const Value.absent(),
-              }) => DailyRecordsCompanion.insert(
+              }) => DailyMoodsCompanion.insert(
                 id: id,
-                testId: testId,
                 date: date,
-                choice: choice,
                 mood: mood,
                 productivity: productivity,
                 energy: energy,
@@ -1794,71 +1268,26 @@ class $$DailyRecordsTableTableManager
                 memo: memo,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable(table),
-                  $$DailyRecordsTableReferences(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
-          prefetchHooksCallback: ({testId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (testId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.testId,
-                                referencedTable: $$DailyRecordsTableReferences
-                                    ._testIdTable(db),
-                                referencedColumn: $$DailyRecordsTableReferences
-                                    ._testIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
+          prefetchHooksCallback: null,
         ),
       );
 }
 
-typedef $$DailyRecordsTableProcessedTableManager =
+typedef $$DailyMoodsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $DailyRecordsTable,
-      DailyRecord,
-      $$DailyRecordsTableFilterComposer,
-      $$DailyRecordsTableOrderingComposer,
-      $$DailyRecordsTableAnnotationComposer,
-      $$DailyRecordsTableCreateCompanionBuilder,
-      $$DailyRecordsTableUpdateCompanionBuilder,
-      (DailyRecord, $$DailyRecordsTableReferences),
-      DailyRecord,
-      PrefetchHooks Function({bool testId})
+      $DailyMoodsTable,
+      DailyMood,
+      $$DailyMoodsTableFilterComposer,
+      $$DailyMoodsTableOrderingComposer,
+      $$DailyMoodsTableAnnotationComposer,
+      $$DailyMoodsTableCreateCompanionBuilder,
+      $$DailyMoodsTableUpdateCompanionBuilder,
+      (DailyMood, BaseReferences<_$AppDatabase, $DailyMoodsTable, DailyMood>),
+      DailyMood,
+      PrefetchHooks Function()
     >;
 
 class $AppDatabaseManager {
@@ -1866,6 +1295,6 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$TestsTableTableManager get tests =>
       $$TestsTableTableManager(_db, _db.tests);
-  $$DailyRecordsTableTableManager get dailyRecords =>
-      $$DailyRecordsTableTableManager(_db, _db.dailyRecords);
+  $$DailyMoodsTableTableManager get dailyMoods =>
+      $$DailyMoodsTableTableManager(_db, _db.dailyMoods);
 }
