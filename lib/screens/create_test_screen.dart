@@ -147,7 +147,7 @@ class _CreateTestScreenState extends State<CreateTestScreen> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      '즐겨찾기에 추가',
+                      '다음에도 이 실험 할래요',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,

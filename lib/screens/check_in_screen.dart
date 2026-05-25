@@ -84,7 +84,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 60),
           children: [
             // 오늘의 테스트
             StreamBuilder<List<Test>>(
@@ -156,20 +156,45 @@ class _CheckInScreenState extends State<CheckInScreen> {
               stream: db.watchCustomMetrics(),
               builder: (context, snap) {
                 final metrics = snap.data ?? [];
-                if (metrics.isEmpty) return const SizedBox.shrink();
                 return Column(
-                  children: metrics.map((m) {
-                    _customValues.putIfAbsent(m.id, () => 3);
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 20),
-                      child: MetricSlider(
-                        icon: _iconMap[m.icon] ?? Icons.star,
-                        label: m.name,
-                        value: _customValues[m.id]!,
-                        onChanged: (v) => setState(() => _customValues[m.id] = v),
+                  children: [
+                    ...metrics.map((m) {
+                      _customValues.putIfAbsent(m.id, () => 3);
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 20),
+                        child: MetricSlider(
+                          icon: _iconMap[m.icon] ?? Icons.star,
+                          label: m.name,
+                          value: _customValues[m.id]!,
+                          onChanged: (v) => setState(() => _customValues[m.id] = v),
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 16),
+                    // 지표 추가 버튼
+                    GestureDetector(
+                      onTap: () => _showAddMetricDialog(context, db),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.add, size: 16, color: AppColors.textSecondary),
+                            const SizedBox(width: 4),
+                            Text(
+                              '나만의 지표 추가',
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
                       ),
-                    );
-                  }).toList(),
+                    ),
+                  ],
                 );
               },
             ),
@@ -206,6 +231,62 @@ class _CheckInScreenState extends State<CheckInScreen> {
         border: Border.all(color: selected ? AppColors.accent : AppColors.border, width: selected ? 2 : 1),
       ),
       child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: selected ? AppColors.textPrimary : AppColors.textSecondary)),
+    );
+  }
+
+  void _showAddMetricDialog(BuildContext context, AppDatabase db) {
+    final ctrl = TextEditingController();
+    String selectedIcon = 'star';
+    const icons = ['star', 'fitness', 'palette', 'lightbulb', 'restaurant', 'favorite', 'school', 'emoji_objects'];
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('새 지표'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: ctrl, decoration: const InputDecoration(hintText: '예) 창의력')),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: icons.map((iconName) {
+                  final selected = selectedIcon == iconName;
+                  return GestureDetector(
+                    onTap: () => setDialogState(() => selectedIcon = iconName),
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: selected ? AppColors.accent : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: selected ? AppColors.accent : AppColors.border),
+                      ),
+                      child: Icon(_iconMap[iconName] ?? Icons.star, size: 20),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(UxText.cancel)),
+            TextButton(
+              onPressed: () {
+                final name = ctrl.text.trim();
+                if (name.isNotEmpty) {
+                  db.insertCustomMetric(CustomMetricsCompanion(
+                    name: Value(name),
+                    icon: Value(selectedIcon),
+                  ));
+                  Navigator.pop(ctx);
+                }
+              },
+              child: const Text('추가'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
