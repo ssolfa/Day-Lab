@@ -65,8 +65,8 @@ class NotificationService {
 
     await _plugin.zonedSchedule(
       id: _notificationId,
-      title: 'DayLab 체크인 시간!',
-      body: '오늘의 실험 기록을 남겨보세요',
+      title: '3초면 돼요.',
+      body: '오늘 기분 기록하기',
       scheduledDate: scheduled,
       notificationDetails: details,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
