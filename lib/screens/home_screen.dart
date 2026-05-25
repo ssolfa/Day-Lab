@@ -54,7 +54,7 @@ class HomeScreen extends StatelessWidget {
                           if (insights.isNotEmpty) {
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 20),
-                              child: _buildInsightPromo(context, insights),
+                              child: _buildInsightPromo(context, insights, allTests, moods),
                             );
                           }
                           return Padding(
@@ -142,10 +142,10 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInsightPromo(BuildContext context, List<InsightItem> insights) {
+  Widget _buildInsightPromo(BuildContext context, List<InsightItem> insights, List<Test> allTests, List<DailyMood> allMoods) {
     return GestureDetector(
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => InsightScreen(insights: insights)),
+        MaterialPageRoute(builder: (_) => InsightScreen(insights: insights, allTests: allTests, allMoods: allMoods)),
       ),
       child: Container(
         padding: const EdgeInsets.all(16),

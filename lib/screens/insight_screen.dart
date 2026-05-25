@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../core/ux_writing.dart';
 import '../database/database.dart';
+import '../services/ai_service.dart';
 import '../theme/colors.dart';
 import 'create_test_screen.dart';
 
@@ -88,9 +89,44 @@ List<InsightItem> buildInsights(List<Test> tests, List<DailyMood> moods) {
   return results;
 }
 
-class InsightScreen extends StatelessWidget {
+class InsightScreen extends StatefulWidget {
   final List<InsightItem> insights;
-  const InsightScreen({super.key, required this.insights});
+  final List<Test>? allTests;
+  final List<DailyMood>? allMoods;
+
+  const InsightScreen({
+    super.key,
+    required this.insights,
+    this.allTests,
+    this.allMoods,
+  });
+
+  @override
+  State<InsightScreen> createState() => _InsightScreenState();
+}
+
+class _InsightScreenState extends State<InsightScreen> {
+  String? _aiResult;
+  bool _aiLoading = false;
+  bool _aiRequested = false;
+
+  Future<void> _requestAi() async {
+    if (widget.allTests == null || widget.allMoods == null) return;
+    setState(() {
+      _aiLoading = true;
+      _aiRequested = true;
+    });
+    final result = await AiService.analyzeData(
+      tests: widget.allTests!,
+      moods: widget.allMoods!,
+    );
+    if (mounted) {
+      setState(() {
+        _aiResult = result;
+        _aiLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +134,7 @@ class InsightScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text(UxText.insightTitle, style: TextStyle(fontWeight: FontWeight.w800)),
       ),
-      body: insights.isEmpty
+      body: widget.insights.isEmpty
           ? Center(
               child: Text(
                 UxText.insightEmpty,
@@ -107,10 +143,95 @@ class InsightScreen extends StatelessWidget {
             )
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-              itemCount: insights.length,
+              itemCount: widget.insights.length + 1, // +1 for AI card
               separatorBuilder: (_, __) => const SizedBox(height: 16),
-              itemBuilder: (context, i) => _InsightCard(item: insights[i]),
+              itemBuilder: (context, i) {
+                if (i == 0) return _buildAiCard();
+                return _InsightCard(item: widget.insights[i - 1]);
+              },
             ),
+    );
+  }
+
+  Widget _buildAiCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.accentSurface,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_awesome, color: AppColors.accent, size: 16),
+              const SizedBox(width: 6),
+              Text(
+                'AI 분석',
+                style: TextStyle(
+                  color: AppColors.accent,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_aiLoading)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '분석 중이에요...',
+                    style: TextStyle(color: AppColors.accent, fontSize: 13),
+                  ),
+                ],
+              ),
+            )
+          else if (_aiResult != null)
+            Text(
+              _aiResult!,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.9),
+                fontSize: 13,
+                height: 1.6,
+              ),
+            )
+          else
+            GestureDetector(
+              onTap: _requestAi,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppColors.accent.withValues(alpha: 0.4)),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _aiRequested ? 'API 키를 설정에서 등록해주세요' : 'AI에게 분석 요청하기',
+                  style: TextStyle(
+                    color: AppColors.accent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

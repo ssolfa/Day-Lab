@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../database/database.dart';
 import '../core/ux_writing.dart';
+import '../services/ai_service.dart';
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
@@ -100,6 +101,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ),
                     onTap: _pickTime,
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  // Gemini API 키
+                  _tile(
+                    icon: Icons.smart_toy_outlined,
+                    title: 'AI 설정 (Gemini)',
+                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    onTap: () => _showApiKeyDialog(context),
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   _tile(
@@ -236,6 +245,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
               );
             },
             child: const Text(UxText.reset, style: TextStyle(color: AppColors.danger)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showApiKeyDialog(BuildContext context) {
+    final ctrl = TextEditingController();
+    AiService.getApiKey().then((key) {
+      if (key != null) ctrl.text = key;
+    });
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Gemini API 키'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '인사이트 화면에서 AI 분석을 사용하려면 Gemini API 키가 필요해요.',
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ctrl,
+              decoration: const InputDecoration(hintText: 'AIza...'),
+              obscureText: true,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              AiService.clearApiKey();
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('API 키가 삭제됐어요')),
+              );
+            },
+            child: const Text('삭제'),
+          ),
+          TextButton(
+            onPressed: () {
+              final key = ctrl.text.trim();
+              if (key.isNotEmpty) {
+                AiService.saveApiKey(key);
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('API 키가 저장됐어요')),
+                );
+              }
+            },
+            child: const Text('저장'),
           ),
         ],
       ),

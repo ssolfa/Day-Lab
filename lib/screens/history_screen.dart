@@ -82,7 +82,7 @@ class HistoryScreen extends StatelessWidget {
                       child: _InsightBanner(
                         insights: insights,
                         onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => InsightScreen(insights: insights)),
+                          MaterialPageRoute(builder: (_) => InsightScreen(insights: insights, allTests: allTests, allMoods: moods)),
                         ),
                       ),
                     );
