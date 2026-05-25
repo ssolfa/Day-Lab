@@ -67,6 +67,17 @@ class UxText {
   static String deleteTestConfirm(String a, String b) =>
       '"$a vs $b" 실험을 삭제할까요?';
 
+  // ── 인사이트 ──
+  static const insightTitle = '인사이트';
+  static const insightBanner = '나에게 맞는 선택을 발견했어요!';
+  static const insightBannerSub = '탭해서 확인하기';
+  static const insightHomeBanner = '인사이트가 도착했어요';
+  static const insightHomeBannerSub = '히스토리에서 확인해보세요';
+  static const insightEmpty = '데이터가 더 쌓이면 인사이트를 보여드릴게요';
+  static const insightDays = '일';
+  static const insightBetter = '더 좋았어요';
+  static const insightSimilar = '비슷했어요';
+
   // ── 디버그 ──
   static const debugSection = 'DEBUG';
   static const debugAdvanceDay = '다음 날로 이동';

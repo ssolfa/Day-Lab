@@ -8,6 +8,7 @@ import '../widgets/ai_recommendation_card.dart';
 import '../widgets/test_card.dart';
 import 'create_test_screen.dart';
 import 'check_in_screen.dart';
+import 'insight_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -37,15 +38,30 @@ class HomeScreen extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
                 children: [
-                  // AI 추천 배너
+                  // 인사이트 프로모 or AI 배너
                   StreamBuilder<List<DailyMood>>(
                     stream: db.watchAllMoods(),
                     builder: (context, moodsSnap) {
                       final moods = moodsSnap.data ?? [];
                       if (moods.length < 3) return const SizedBox.shrink();
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 20),
-                        child: _buildAiCard(moods),
+
+                      return StreamBuilder<List<Test>>(
+                        stream: db.watchAllTests(),
+                        builder: (context, allTestsSnap) {
+                          final allTests = allTestsSnap.data ?? [];
+                          final insights = buildInsights(allTests, moods);
+
+                          if (insights.isNotEmpty) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 20),
+                              child: _buildInsightPromo(context, insights),
+                            );
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 20),
+                            child: _buildAiCard(moods),
+                          );
+                        },
                       );
                     },
                   ),
@@ -123,6 +139,43 @@ class HomeScreen extends StatelessWidget {
     return AiRecommendationCard(
       choiceLabel: '기분 ${avgMood.toStringAsFixed(1)}점',
       reason: reason,
+    );
+  }
+
+  Widget _buildInsightPromo(BuildContext context, List<InsightItem> insights) {
+    return GestureDetector(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => InsightScreen(insights: insights)),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.accentSurface,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.auto_awesome, color: AppColors.accent, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    UxText.insightHomeBanner,
+                    style: TextStyle(color: AppColors.accent, fontSize: 14, fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    UxText.insightHomeBannerSub,
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: AppColors.accent, size: 20),
+          ],
+        ),
+      ),
     );
   }
 

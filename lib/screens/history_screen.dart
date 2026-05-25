@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../database/database.dart';
+import '../core/ux_writing.dart';
 import '../theme/colors.dart';
 import '../utils/date_utils.dart';
+import 'insight_screen.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
@@ -25,7 +27,7 @@ class HistoryScreen extends StatelessWidget {
                   Icon(Icons.history, size: 64, color: Colors.grey[300]),
                   const SizedBox(height: 16),
                   Text(
-                    '아직 기록이 없어요',
+                    UxText.historyEmpty,
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.grey[400]),
                   ),
                 ],
@@ -37,11 +39,15 @@ class HistoryScreen extends StatelessWidget {
             stream: db.watchAllTests(),
             builder: (context, testSnap) {
               final allTests = testSnap.data ?? [];
+              final insights = buildInsights(allTests, moods);
+              final hasInsights = insights.isNotEmpty;
 
               return ListView.builder(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-                itemCount: moods.length + 1,
+                // header + (insight banner?) + moods
+                itemCount: moods.length + 1 + (hasInsights ? 1 : 0),
                 itemBuilder: (context, index) {
+                  // 헤더
                   if (index == 0) {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 24),
@@ -57,10 +63,10 @@ class HistoryScreen extends StatelessWidget {
                             child: const Icon(Icons.history, color: Colors.white, size: 28),
                           ),
                           const SizedBox(height: 12),
-                          const Text('히스토리', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                          const Text(UxText.historyTitle, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 4),
                           Text(
-                            '${moods.length}일의 기록',
+                            '${moods.length}${UxText.historyDayCount}',
                             style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
                           ),
                         ],
@@ -68,7 +74,21 @@ class HistoryScreen extends StatelessWidget {
                     );
                   }
 
-                  final mood = moods[index - 1];
+                  // 인사이트 배너
+                  if (hasInsights && index == 1) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: _InsightBanner(
+                        insights: insights,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => InsightScreen(insights: insights)),
+                        ),
+                      ),
+                    );
+                  }
+
+                  final moodIndex = index - 1 - (hasInsights ? 1 : 0);
+                  final mood = moods[moodIndex];
                   final moodDate = DateTime(mood.date.year, mood.date.month, mood.date.day);
                   final dayTests = allTests.where((t) {
                     final td = DateTime(t.date.year, t.date.month, t.date.day);
@@ -78,13 +98,76 @@ class HistoryScreen extends StatelessWidget {
                   return _DayHistoryItem(
                     mood: mood,
                     tests: dayTests,
-                    isLast: index == moods.length,
+                    isLast: moodIndex == moods.length - 1,
                   );
                 },
               );
             },
           );
         },
+      ),
+    );
+  }
+}
+
+class _InsightBanner extends StatelessWidget {
+  final List<InsightItem> insights;
+  final VoidCallback onTap;
+
+  const _InsightBanner({required this.insights, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final top = insights.first;
+    final winText = top.winner == 'draw'
+        ? '${top.choiceA}와 ${top.choiceB}, 비슷해요'
+        : '${top.winnerLabel}이(가) 더 좋았어요';
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.accentSurface,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.auto_awesome, color: AppColors.accent, size: 14),
+                      const SizedBox(width: 6),
+                      Text(
+                        UxText.aiLabel,
+                        style: TextStyle(
+                          color: AppColors.accent,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    UxText.insightBanner,
+                    style: TextStyle(color: AppColors.accent, fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${top.choiceA} vs ${top.choiceB}: $winText',
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: AppColors.accent, size: 24),
+          ],
+        ),
       ),
     );
   }
@@ -109,7 +192,6 @@ class _DayHistoryItem extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 타임라인 도트 + 선
           SizedBox(
             width: 24,
             child: Column(
@@ -124,14 +206,11 @@ class _DayHistoryItem extends StatelessWidget {
                   ),
                 ),
                 if (!isLast)
-                  Expanded(
-                    child: Container(width: 1, color: AppColors.border),
-                  ),
+                  Expanded(child: Container(width: 1, color: AppColors.border)),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          // 카드
           Expanded(
             child: Container(
               margin: const EdgeInsets.only(bottom: 16),
@@ -159,17 +238,12 @@ class _DayHistoryItem extends StatelessWidget {
                         ),
                         child: Text(
                           '${avg.toStringAsFixed(1)}점',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  // 무드 지표
                   Row(
                     children: [
                       _metric('기분', mood.mood),
@@ -221,14 +295,8 @@ class _DayHistoryItem extends StatelessWidget {
     return Expanded(
       child: Column(
         children: [
-          Text(
-            '$value',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-          ),
-          Text(
-            label,
-            style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
-          ),
+          Text('$value', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(label, style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
         ],
       ),
     );
