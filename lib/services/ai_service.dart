@@ -8,6 +8,12 @@ import '../database/database.dart';
 class AiService {
   static const _prefKey = 'gemini_api_key';
 
+  // 모델 우선순위 (첫 번째가 429면 다음 모델 시도)
+  static const _models = [
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash',
+  ];
+
   // ── API 키 관리 ──
 
   static Future<void> saveApiKey(String key) async {
@@ -19,7 +25,6 @@ class AiService {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_prefKey);
     if (saved != null && saved.isNotEmpty) return saved;
-    // .env fallback
     final envKey = dotenv.env['GEMINI_API_KEY'];
     if (envKey != null && envKey.isNotEmpty && !envKey.contains('여기에')) return envKey;
     return null;
@@ -32,7 +37,6 @@ class AiService {
 
   // ── AI 분석 ──
 
-  /// 테스트+무드 데이터로 Gemini 인사이트 요청
   static Future<String?> analyzeData({
     required List<Test> tests,
     required List<DailyMood> moods,
@@ -49,22 +53,12 @@ class AiService {
     }
 
     final summary = _buildDataSummary(tests, moods);
-    debugPrint('[AI] 요청 시작 (테스트 ${tests.length}개, 무드 ${moods.length}개)');
-
-    try {
-      final url = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=$apiKey',
-      );
-
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'contents': [
+    final requestBody = jsonEncode({
+      'contents': [
+        {
+          'parts': [
             {
-              'parts': [
-                {
-                  'text': '''당신은 DayLab이라는 개인 A/B 테스트 앱의 AI 분석가예요.
+              'text': '''당신은 DayLab이라는 개인 A/B 테스트 앱의 AI 분석가예요.
 유저가 매일 선택(예: 커피 vs 밀크티)을 기록하고, 하루 끝에 기분/생산성/에너지/수면을 1~5로 기록해요.
 
 아래는 유저의 최근 기록이에요:
@@ -77,46 +71,70 @@ $summary
 - 패턴이 있다면 알려주기 (예: 특정 선택 후 기분이 높다)
 - 실용적인 한 줄 추천으로 마무리
 - 3~5문장, 이모지 없이, 해요체로 답하기''',
-                },
-              ],
             },
           ],
-          'generationConfig': {
-            'temperature': 0.7,
-            'maxOutputTokens': 500,
-          },
-        }),
-      );
+        },
+      ],
+      'generationConfig': {
+        'temperature': 0.7,
+        'maxOutputTokens': 500,
+      },
+    });
 
-      debugPrint('[AI] 응답 상태: ${response.statusCode}');
+    // 모델 순서대로 시도 + 재시도
+    for (final model in _models) {
+      for (int attempt = 0; attempt < 2; attempt++) {
+        try {
+          debugPrint('[AI] 시도: $model (${attempt + 1}회차)');
+          final url = Uri.parse(
+            'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
+          );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final candidates = data['candidates'] as List?;
-        if (candidates != null && candidates.isNotEmpty) {
-          final parts = candidates[0]['content']['parts'] as List;
-          if (parts.isNotEmpty) {
-            return parts[0]['text'] as String;
+          final response = await http.post(
+            url,
+            headers: {'Content-Type': 'application/json'},
+            body: requestBody,
+          );
+
+          debugPrint('[AI] $model 응답: ${response.statusCode}');
+
+          if (response.statusCode == 200) {
+            final data = jsonDecode(response.body);
+            final candidates = data['candidates'] as List?;
+            if (candidates != null && candidates.isNotEmpty) {
+              final parts = candidates[0]['content']['parts'] as List;
+              if (parts.isNotEmpty) {
+                return parts[0]['text'] as String;
+              }
+            }
+            return null;
+          } else if (response.statusCode == 429) {
+            debugPrint('[AI] $model 429 rate limit');
+            if (attempt == 0) {
+              await Future.delayed(const Duration(seconds: 3));
+              continue; // 재시도
+            }
+            break; // 다음 모델로
+          } else {
+            debugPrint('[AI] $model 에러: ${response.body}');
+            return 'API 오류 (${response.statusCode}). 잠시 후 다시 시도해주세요.';
           }
+        } catch (e) {
+          debugPrint('[AI] $model 예외: $e');
+          if (attempt == 0) {
+            await Future.delayed(const Duration(seconds: 2));
+            continue;
+          }
+          break;
         }
-        return null;
-      } else if (response.statusCode == 429) {
-        return '요청이 너무 많아요. 잠시 후 다시 시도해주세요.';
-      } else {
-        final body = response.body;
-        debugPrint('[AI] 에러: $body');
-        return 'API 오류 (${response.statusCode}). 잠시 후 다시 시도해주세요.';
       }
-    } catch (e) {
-      debugPrint('[AI] 예외: $e');
-      return '네트워크 오류가 발생했어요. 인터넷 연결을 확인해주세요.';
     }
+
+    return '요청이 너무 많아요. 1분 후 다시 시도해주세요.';
   }
 
   static String _buildDataSummary(List<Test> tests, List<DailyMood> moods) {
     final buf = StringBuffer();
-
-    // 최근 14일만
     final recentMoods = moods.take(14).toList();
 
     for (final mood in recentMoods) {
