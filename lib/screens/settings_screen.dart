@@ -103,6 +103,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: _pickTime,
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
+                  // 커스텀 지표
+                  _tile(
+                    icon: Icons.tune,
+                    title: '나만의 지표 관리',
+                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    onTap: () => _showCustomMetricsSheet(context, db),
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
                   // Gemini API 키
                   _tile(
                     icon: Icons.smart_toy_outlined,
@@ -249,6 +257,136 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  void _showCustomMetricsSheet(BuildContext context, AppDatabase db) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        minChildSize: 0.3,
+        maxChildSize: 0.8,
+        expand: false,
+        builder: (ctx, scrollCtrl) => Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 8, 8),
+              child: Row(
+                children: [
+                  const Text('나만의 지표', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.add),
+                    onPressed: () => _showAddMetricDialog(ctx, db),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: StreamBuilder<List<CustomMetric>>(
+                stream: db.watchCustomMetrics(),
+                builder: (ctx, snap) {
+                  final metrics = snap.data ?? [];
+                  if (metrics.isEmpty) {
+                    return Center(
+                      child: Text('+ 버튼으로 지표를 추가해보세요', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                    );
+                  }
+                  return ListView.separated(
+                    controller: scrollCtrl,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    itemCount: metrics.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (ctx, i) {
+                      final m = metrics[i];
+                      return ListTile(
+                        leading: Icon(_iconFromName(m.icon)),
+                        title: Text(m.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        trailing: IconButton(
+                          icon: Icon(Icons.delete_outline, color: AppColors.danger, size: 20),
+                          onPressed: () => db.deleteCustomMetric(m.id),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAddMetricDialog(BuildContext context, AppDatabase db) {
+    final ctrl = TextEditingController();
+    String selectedIcon = 'star';
+    const icons = ['star', 'fitness', 'palette', 'lightbulb', 'restaurant', 'favorite', 'school', 'emoji_objects'];
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('새 지표'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: ctrl, decoration: const InputDecoration(hintText: '예) 창의력')),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: icons.map((iconName) {
+                  final selected = selectedIcon == iconName;
+                  return GestureDetector(
+                    onTap: () => setDialogState(() => selectedIcon = iconName),
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: selected ? AppColors.accent : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: selected ? AppColors.accent : AppColors.border),
+                      ),
+                      child: Icon(_iconFromName(iconName), size: 20),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(UxText.cancel)),
+            TextButton(
+              onPressed: () {
+                final name = ctrl.text.trim();
+                if (name.isNotEmpty) {
+                  db.insertCustomMetric(CustomMetricsCompanion(
+                    name: Value(name),
+                    icon: Value(selectedIcon),
+                  ));
+                  Navigator.pop(ctx);
+                }
+              },
+              child: const Text('추가'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static IconData _iconFromName(String name) {
+    const map = {
+      'star': Icons.star,
+      'fitness': Icons.fitness_center,
+      'palette': Icons.palette,
+      'lightbulb': Icons.lightbulb,
+      'restaurant': Icons.restaurant,
+      'favorite': Icons.favorite,
+      'school': Icons.school,
+      'emoji_objects': Icons.emoji_objects,
+    };
+    return map[name] ?? Icons.star;
   }
 
   void _showApiKeyDialog(BuildContext context) {

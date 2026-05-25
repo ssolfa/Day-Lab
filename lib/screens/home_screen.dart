@@ -87,7 +87,60 @@ class HomeScreen extends StatelessWidget {
                       onLongPress: () => _showDeleteDialog(context, db, test),
                     ),
                   )),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
+
+                  // 즐겨찾기 바로 생성
+                  StreamBuilder<List<FavoriteTest>>(
+                    stream: db.watchFavorites(),
+                    builder: (context, favSnap) {
+                      final favs = favSnap.data ?? [];
+                      if (favs.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '자주 하는 실험',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textSecondary, letterSpacing: 1),
+                          ),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            height: 40,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: favs.length,
+                              separatorBuilder: (_, __) => const SizedBox(width: 8),
+                              itemBuilder: (context, i) {
+                                final f = favs[i];
+                                return GestureDetector(
+                                  onTap: () => _quickCreateFromFavorite(context, db, f),
+                                  onLongPress: () => _showDeleteFavoriteDialog(context, db, f),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(color: AppColors.border),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.add, size: 14, color: AppColors.textSecondary),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '${f.choiceA} vs ${f.choiceB}',
+                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                      );
+                    },
+                  ),
 
                   // 기록하기 버튼
                   SizedBox(
@@ -223,6 +276,34 @@ class HomeScreen extends StatelessWidget {
           TextButton(
             onPressed: () {
               db.deleteTest(test.id);
+              Navigator.pop(ctx);
+            },
+            child: const Text(UxText.delete, style: TextStyle(color: AppColors.danger)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _quickCreateFromFavorite(BuildContext context, AppDatabase db, FavoriteTest fav) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CreateTestScreen(prefillA: fav.choiceA, prefillB: fav.choiceB),
+      ),
+    );
+  }
+
+  void _showDeleteFavoriteDialog(BuildContext context, AppDatabase db, FavoriteTest fav) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(UxText.delete),
+        content: Text('"${fav.choiceA} vs ${fav.choiceB}" 즐겨찾기를 삭제할까요?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(UxText.cancel)),
+          TextButton(
+            onPressed: () {
+              db.deleteFavorite(fav.id);
               Navigator.pop(ctx);
             },
             child: const Text(UxText.delete, style: TextStyle(color: AppColors.danger)),

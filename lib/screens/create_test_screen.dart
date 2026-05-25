@@ -20,6 +20,7 @@ class _CreateTestScreenState extends State<CreateTestScreen> {
   late final TextEditingController _choiceACtrl;
   late final TextEditingController _choiceBCtrl;
   String? _chosen;
+  bool _addToFavorites = false;
 
   @override
   void initState() {
@@ -45,13 +46,25 @@ class _CreateTestScreenState extends State<CreateTestScreen> {
     final db = context.read<AppDatabase>();
     final today = debugToday;
 
+    final a = _choiceACtrl.text.trim();
+    final b = _choiceBCtrl.text.trim();
+
     await db.insertTest(TestsCompanion(
-      choiceA: Value(_choiceACtrl.text.trim()),
-      choiceB: Value(_choiceBCtrl.text.trim()),
+      choiceA: Value(a),
+      choiceB: Value(b),
       chosen: Value(_chosen!),
       date: Value(today),
       createdAt: Value(debugNow),
     ));
+
+    if (_addToFavorites) {
+      // 중복 체크 없이 추가 (간단하게)
+      await db.insertFavorite(FavoriteTestsCompanion(
+        choiceA: Value(a),
+        choiceB: Value(b),
+        createdAt: Value(debugNow),
+      ));
+    }
 
     if (mounted) Navigator.of(context).pop();
   }
@@ -121,7 +134,30 @@ class _CreateTestScreenState extends State<CreateTestScreen> {
                   Expanded(child: _choiceButton('B', _choiceBCtrl.text.trim())),
                 ],
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 20),
+              // 즐겨찾기 추가
+              GestureDetector(
+                onTap: () => setState(() => _addToFavorites = !_addToFavorites),
+                child: Row(
+                  children: [
+                    Icon(
+                      _addToFavorites ? Icons.bookmark : Icons.bookmark_border,
+                      size: 20,
+                      color: _addToFavorites ? AppColors.accent : AppColors.textSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '즐겨찾기에 추가',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: _addToFavorites ? AppColors.textPrimary : AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
             ],
 
             SizedBox(

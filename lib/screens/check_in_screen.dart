@@ -20,6 +20,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
   int _energy = 3;
   int _sleep = 3;
   final _memoCtrl = TextEditingController();
+  final Map<int, int> _customValues = {}; // metricId → value
 
   @override
   void dispose() {
@@ -40,6 +41,15 @@ class _CheckInScreenState extends State<CheckInScreen> {
       memo: Value(_memoCtrl.text.trim().isEmpty ? null : _memoCtrl.text.trim()),
     ));
 
+    // 커스텀 지표 저장
+    for (final entry in _customValues.entries) {
+      await db.insertCustomValue(CustomMetricValuesCompanion(
+        metricId: Value(entry.key),
+        date: Value(today),
+        value: Value(entry.value),
+      ));
+    }
+
     if (mounted) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -50,6 +60,17 @@ class _CheckInScreenState extends State<CheckInScreen> {
       );
     }
   }
+
+  static const _iconMap = <String, IconData>{
+    'star': Icons.star,
+    'fitness': Icons.fitness_center,
+    'palette': Icons.palette,
+    'lightbulb': Icons.lightbulb,
+    'restaurant': Icons.restaurant,
+    'favorite': Icons.favorite,
+    'school': Icons.school,
+    'emoji_objects': Icons.emoji_objects,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +86,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
           children: [
-            // 오늘의 테스트 (이전 UI 스타일)
+            // 오늘의 테스트
             StreamBuilder<List<Test>>(
               stream: db.watchTestsForDate(today),
               builder: (context, snap) {
@@ -73,10 +94,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                 if (tests.isEmpty) {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 20),
-                    child: Text(
-                      UxText.checkInNoTests,
-                      style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                    ),
+                    child: Text(UxText.checkInNoTests, style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                   );
                 }
                 return Column(
@@ -84,12 +102,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                   children: [
                     Text(
                       UxText.checkInTodayChoices,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textSecondary,
-                        letterSpacing: 1,
-                      ),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textSecondary, letterSpacing: 1),
                     ),
                     const SizedBox(height: 8),
                     SizedBox(
@@ -112,20 +125,9 @@ class _CheckInScreenState extends State<CheckInScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(
-                                  '${t.choiceA} vs ${t.choiceB}',
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                                Text('${t.choiceA} vs ${t.choiceB}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
                                 const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    _chip(t.choiceA, t.chosen == 'A'),
-                                    const SizedBox(width: 6),
-                                    _chip(t.choiceB, t.chosen == 'B'),
-                                  ],
-                                ),
+                                Row(children: [_chip(t.choiceA, t.chosen == 'A'), const SizedBox(width: 6), _chip(t.choiceB, t.chosen == 'B')]),
                               ],
                             ),
                           );
@@ -138,49 +140,45 @@ class _CheckInScreenState extends State<CheckInScreen> {
               },
             ),
 
-            // 무드 슬라이더
-            const Text(
-              UxText.checkInMoodTitle,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-            ),
+            // 기본 슬라이더
+            const Text(UxText.checkInMoodTitle, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 16),
-            MetricSlider(
-              icon: Icons.mood,
-              label: 'Mood',
-              value: _mood,
-              onChanged: (v) => setState(() => _mood = v),
-            ),
+            MetricSlider(icon: Icons.mood, label: 'Mood', value: _mood, onChanged: (v) => setState(() => _mood = v)),
             const SizedBox(height: 20),
-            MetricSlider(
-              icon: Icons.bolt,
-              label: 'Productivity',
-              value: _productivity,
-              onChanged: (v) => setState(() => _productivity = v),
-            ),
+            MetricSlider(icon: Icons.bolt, label: 'Productivity', value: _productivity, onChanged: (v) => setState(() => _productivity = v)),
             const SizedBox(height: 20),
-            MetricSlider(
-              icon: Icons.battery_charging_full,
-              label: 'Energy',
-              value: _energy,
-              onChanged: (v) => setState(() => _energy = v),
-            ),
+            MetricSlider(icon: Icons.battery_charging_full, label: 'Energy', value: _energy, onChanged: (v) => setState(() => _energy = v)),
             const SizedBox(height: 20),
-            MetricSlider(
-              icon: Icons.bedtime,
-              label: 'Sleep',
-              value: _sleep,
-              onChanged: (v) => setState(() => _sleep = v),
+            MetricSlider(icon: Icons.bedtime, label: 'Sleep', value: _sleep, onChanged: (v) => setState(() => _sleep = v)),
+
+            // 커스텀 지표 슬라이더
+            StreamBuilder<List<CustomMetric>>(
+              stream: db.watchCustomMetrics(),
+              builder: (context, snap) {
+                final metrics = snap.data ?? [];
+                if (metrics.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  children: metrics.map((m) {
+                    _customValues.putIfAbsent(m.id, () => 3);
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 20),
+                      child: MetricSlider(
+                        icon: _iconMap[m.icon] ?? Icons.star,
+                        label: m.name,
+                        value: _customValues[m.id]!,
+                        onChanged: (v) => setState(() => _customValues[m.id] = v),
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
             ),
             const SizedBox(height: 28),
 
             // 메모
             Text(UxText.checkInNotes, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            TextField(
-              controller: _memoCtrl,
-              maxLines: 3,
-              decoration: const InputDecoration(hintText: UxText.checkInNotesHint),
-            ),
+            TextField(controller: _memoCtrl, maxLines: 3, decoration: const InputDecoration(hintText: UxText.checkInNotesHint)),
             const SizedBox(height: 32),
 
             // CTA
@@ -190,10 +188,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
               child: ElevatedButton.icon(
                 onPressed: _submit,
                 icon: const Icon(Icons.check_circle_outline),
-                label: const Text(
-                  UxText.checkInSubmit,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                ),
+                label: const Text(UxText.checkInSubmit, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               ),
             ),
           ],
@@ -208,19 +203,9 @@ class _CheckInScreenState extends State<CheckInScreen> {
       decoration: BoxDecoration(
         color: selected ? AppColors.accent : Colors.transparent,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: selected ? AppColors.accent : AppColors.border,
-          width: selected ? 2 : 1,
-        ),
+        border: Border.all(color: selected ? AppColors.accent : AppColors.border, width: selected ? 2 : 1),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: selected ? AppColors.textPrimary : AppColors.textSecondary,
-        ),
-      ),
+      child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: selected ? AppColors.textPrimary : AppColors.textSecondary)),
     );
   }
 }

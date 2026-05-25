@@ -9,12 +9,12 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(tables: [Tests, DailyMoods])
+@DriftDatabase(tables: [Tests, DailyMoods, CustomMetrics, CustomMetricValues, FavoriteTests])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -23,18 +23,20 @@ class AppDatabase extends _$AppDatabase {
         },
         onUpgrade: (Migrator m, int from, int to) async {
           if (from < 2) {
-            // v1 → v2: 완전히 새 스키마로 전환
-            // 기존 데이터는 호환 불가 (구조가 완전히 다름)
             await m.deleteTable('daily_records');
             await m.deleteTable('tests');
             await m.createAll();
           }
+          if (from < 3) {
+            await m.createTable(customMetrics);
+            await m.createTable(customMetricValues);
+            await m.createTable(favoriteTests);
+          }
         },
       );
 
-  // ── Tests 쿼리 ──
+  // ── Tests ──
 
-  /// 특정 날짜의 테스트 목록 (실시간)
   Stream<List<Test>> watchTestsForDate(DateTime date) {
     final start = DateTime(date.year, date.month, date.day);
     final end = start.add(const Duration(days: 1));
@@ -46,24 +48,17 @@ class AppDatabase extends _$AppDatabase {
         .watch();
   }
 
-  /// 모든 테스트 (히스토리용, 날짜 내림차순)
   Stream<List<Test>> watchAllTests() {
-    return (select(tests)
-          ..orderBy([(t) => OrderingTerm.desc(t.date)]))
-        .watch();
+    return (select(tests)..orderBy([(t) => OrderingTerm.desc(t.date)])).watch();
   }
 
-  Future<int> insertTest(TestsCompanion entry) {
-    return into(tests).insert(entry);
-  }
+  Future<int> insertTest(TestsCompanion entry) => into(tests).insert(entry);
 
-  Future<int> deleteTest(int testId) {
-    return (delete(tests)..where((t) => t.id.equals(testId))).go();
-  }
+  Future<int> deleteTest(int testId) =>
+      (delete(tests)..where((t) => t.id.equals(testId))).go();
 
-  // ── DailyMoods 쿼리 ──
+  // ── DailyMoods ──
 
-  /// 특정 날짜의 무드 기록
   Future<DailyMood?> getMoodForDate(DateTime date) {
     final start = DateTime(date.year, date.month, date.day);
     final end = start.add(const Duration(days: 1));
@@ -74,7 +69,6 @@ class AppDatabase extends _$AppDatabase {
         .getSingleOrNull();
   }
 
-  /// 특정 날짜의 무드 기록 (실시간)
   Stream<DailyMood?> watchMoodForDate(DateTime date) {
     final start = DateTime(date.year, date.month, date.day);
     final end = start.add(const Duration(days: 1));
@@ -85,19 +79,75 @@ class AppDatabase extends _$AppDatabase {
         .watchSingleOrNull();
   }
 
-  /// 모든 무드 기록 (히스토리용, 날짜 내림차순)
   Stream<List<DailyMood>> watchAllMoods() {
-    return (select(dailyMoods)
-          ..orderBy([(m) => OrderingTerm.desc(m.date)]))
+    return (select(dailyMoods)..orderBy([(m) => OrderingTerm.desc(m.date)])).watch();
+  }
+
+  Future<int> insertMood(DailyMoodsCompanion entry) => into(dailyMoods).insert(entry);
+
+  // ── CustomMetrics ──
+
+  Stream<List<CustomMetric>> watchCustomMetrics() {
+    return (select(customMetrics)..orderBy([(m) => OrderingTerm.asc(m.sortOrder)])).watch();
+  }
+
+  Future<List<CustomMetric>> getCustomMetrics() {
+    return (select(customMetrics)..orderBy([(m) => OrderingTerm.asc(m.sortOrder)])).get();
+  }
+
+  Future<int> insertCustomMetric(CustomMetricsCompanion entry) =>
+      into(customMetrics).insert(entry);
+
+  Future<int> deleteCustomMetric(int metricId) async {
+    await (delete(customMetricValues)..where((v) => v.metricId.equals(metricId))).go();
+    return (delete(customMetrics)..where((m) => m.id.equals(metricId))).go();
+  }
+
+  // ── CustomMetricValues ──
+
+  Future<List<CustomMetricValue>> getCustomValuesForDate(DateTime date) {
+    final start = DateTime(date.year, date.month, date.day);
+    final end = start.add(const Duration(days: 1));
+    return (select(customMetricValues)
+          ..where((v) =>
+              v.date.isBiggerOrEqualValue(start) &
+              v.date.isSmallerThanValue(end)))
+        .get();
+  }
+
+  Stream<List<CustomMetricValue>> watchCustomValuesForDate(DateTime date) {
+    final start = DateTime(date.year, date.month, date.day);
+    final end = start.add(const Duration(days: 1));
+    return (select(customMetricValues)
+          ..where((v) =>
+              v.date.isBiggerOrEqualValue(start) &
+              v.date.isSmallerThanValue(end)))
         .watch();
   }
 
-  Future<int> insertMood(DailyMoodsCompanion entry) {
-    return into(dailyMoods).insert(entry);
+  Future<List<CustomMetricValue>> getAllCustomValues() =>
+      select(customMetricValues).get();
+
+  Future<int> insertCustomValue(CustomMetricValuesCompanion entry) =>
+      into(customMetricValues).insert(entry);
+
+  // ── FavoriteTests ──
+
+  Stream<List<FavoriteTest>> watchFavorites() {
+    return (select(favoriteTests)..orderBy([(f) => OrderingTerm.desc(f.createdAt)])).watch();
   }
+
+  Future<int> insertFavorite(FavoriteTestsCompanion entry) =>
+      into(favoriteTests).insert(entry);
+
+  Future<int> deleteFavorite(int id) =>
+      (delete(favoriteTests)..where((f) => f.id.equals(id))).go();
 
   /// 전체 데이터 삭제
   Future<void> deleteAllData() async {
+    await delete(customMetricValues).go();
+    await delete(customMetrics).go();
+    await delete(favoriteTests).go();
     await delete(dailyMoods).go();
     await delete(tests).go();
   }
