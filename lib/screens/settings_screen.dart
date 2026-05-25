@@ -390,56 +390,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showApiKeyDialog(BuildContext context) {
-    final ctrl = TextEditingController();
-    AiService.getApiKey().then((key) {
-      if (key != null) ctrl.text = key;
-    });
-
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Gemini API 키'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '인사이트 화면에서 AI 분석을 사용하려면 Gemini API 키가 필요해요.',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: ctrl,
-              decoration: const InputDecoration(hintText: 'AIza...'),
-              obscureText: true,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              AiService.clearApiKey();
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('API 키가 삭제됐어요')),
-              );
-            },
-            child: const Text('삭제'),
-          ),
-          TextButton(
-            onPressed: () {
-              final key = ctrl.text.trim();
-              if (key.isNotEmpty) {
-                AiService.saveApiKey(key);
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('API 키가 저장됐어요')),
-                );
-              }
-            },
-            child: const Text('저장'),
-          ),
-        ],
-      ),
+      isScrollControlled: true,
+      builder: (ctx) => _AiSettingsSheet(),
     );
   }
 
@@ -519,5 +473,159 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SnackBar(content: Text('31일치 샘플 데이터가 생성됐어요!')),
       );
     }
+  }
+}
+
+class _AiSettingsSheet extends StatefulWidget {
+  @override
+  State<_AiSettingsSheet> createState() => _AiSettingsSheetState();
+}
+
+class _AiSettingsSheetState extends State<_AiSettingsSheet> {
+  String _source = 'env';
+  final _customCtrl = TextEditingController();
+  bool _hasEnvKey = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final source = await AiService.getKeySource();
+    final custom = await AiService.getCustomKey();
+    final envKey = AiService.getEnvKey();
+    if (mounted) {
+      setState(() {
+        _source = source;
+        _hasEnvKey = envKey != null;
+        if (custom != null) _customCtrl.text = custom;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _customCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(context).viewInsets.bottom + 40),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 36, height: 4,
+              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text('AI 설정', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text('인사이트에서 AI 분석에 사용할 API 키를 선택해요', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+          const SizedBox(height: 20),
+
+          // 기본 키 (env)
+          _optionTile(
+            value: 'env',
+            title: '기본 제공 키',
+            subtitle: _hasEnvKey ? '설정됨' : '없음',
+            enabled: _hasEnvKey,
+          ),
+          const SizedBox(height: 8),
+
+          // 직접 입력
+          _optionTile(
+            value: 'custom',
+            title: '내 API 키 사용',
+            subtitle: 'Google AI Studio에서 발급',
+            enabled: true,
+          ),
+
+          if (_source == 'custom') ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: _customCtrl,
+              decoration: const InputDecoration(hintText: 'AIza...'),
+              obscureText: true,
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: ElevatedButton(
+                onPressed: () {
+                  final key = _customCtrl.text.trim();
+                  if (key.isNotEmpty) {
+                    AiService.saveCustomKey(key);
+                    AiService.setKeySource('custom');
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('내 API 키가 저장됐어요')),
+                    );
+                  }
+                },
+                child: const Text('저장', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  Widget _optionTile({required String value, required String title, required String subtitle, required bool enabled}) {
+    final selected = _source == value;
+    return GestureDetector(
+      onTap: enabled ? () {
+        setState(() => _source = value);
+        AiService.setKeySource(value);
+      } : null,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.accent.withValues(alpha: 0.15) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? AppColors.accent : AppColors.border,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              selected ? Icons.radio_button_checked : Icons.radio_button_off,
+              size: 20,
+              color: selected ? AppColors.textPrimary : (enabled ? AppColors.textSecondary : AppColors.textTertiary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: enabled ? AppColors.textPrimary : AppColors.textTertiary,
+                    ),
+                  ),
+                  Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

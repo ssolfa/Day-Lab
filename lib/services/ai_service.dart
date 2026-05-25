@@ -7,6 +7,7 @@ import '../database/database.dart';
 
 class AiService {
   static const _prefKey = 'gemini_api_key';
+  static const _prefSource = 'gemini_key_source'; // 'env' or 'custom'
 
   // 모델 우선순위 (첫 번째가 429면 다음 모델 시도)
   static const _models = [
@@ -16,21 +17,49 @@ class AiService {
 
   // ── API 키 관리 ──
 
-  static Future<void> saveApiKey(String key) async {
+  /// 키 소스 저장 ('env' or 'custom')
+  static Future<void> setKeySource(String source) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefSource, source);
+  }
+
+  /// 키 소스 조회
+  static Future<String> getKeySource() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_prefSource) ?? 'env';
+  }
+
+  /// 커스텀 API 키 저장
+  static Future<void> saveCustomKey(String key) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefKey, key);
   }
 
-  static Future<String?> getApiKey() async {
+  /// 커스텀 API 키 조회
+  static Future<String?> getCustomKey() async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_prefKey);
-    if (saved != null && saved.isNotEmpty) return saved;
-    final envKey = dotenv.env['GEMINI_API_KEY'];
-    if (envKey != null && envKey.isNotEmpty && !envKey.contains('여기에')) return envKey;
+    return prefs.getString(_prefKey);
+  }
+
+  /// .env 키 조회
+  static String? getEnvKey() {
+    final key = dotenv.env['GEMINI_API_KEY'];
+    if (key != null && key.isNotEmpty && !key.contains('여기에')) return key;
     return null;
   }
 
-  static Future<void> clearApiKey() async {
+  /// 현재 활성 API 키 (소스에 따라)
+  static Future<String?> getApiKey() async {
+    final source = await getKeySource();
+    if (source == 'custom') {
+      final custom = await getCustomKey();
+      if (custom != null && custom.isNotEmpty) return custom;
+    }
+    return getEnvKey();
+  }
+
+  /// 커스텀 키 삭제
+  static Future<void> clearCustomKey() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_prefKey);
   }
