@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
 
 class NotificationService {
   static final _plugin = FlutterLocalNotificationsPlugin();
@@ -10,6 +12,9 @@ class NotificationService {
   static const _notificationId = 0;
 
   static Future<void> init() async {
+    tz.initializeTimeZones();
+    tz.setLocalLocation(tz.getLocation('Asia/Seoul'));
+
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: true,
@@ -51,13 +56,21 @@ class NotificationService {
     const iosDetails = DarwinNotificationDetails();
     const details = NotificationDetails(android: androidDetails, iOS: iosDetails);
 
-    await _plugin.periodicallyShow(
-      id: _notificationId,
-      title: 'DayLab 체크인 시간!',
-      body: '오늘의 실험 기록을 남겨보세요',
-      repeatInterval: RepeatInterval.daily,
-      notificationDetails: details,
+    // 오늘 해당 시간, 이미 지났으면 내일
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    if (scheduled.isBefore(now)) {
+      scheduled = scheduled.add(const Duration(days: 1));
+    }
+
+    await _plugin.zonedSchedule(
+      _notificationId,
+      'DayLab 체크인 시간!',
+      '오늘의 실험 기록을 남겨보세요',
+      scheduled,
+      details,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time, // 매일 같은 시간 반복
     );
   }
 
